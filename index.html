@@ -2746,9 +2746,13 @@ function absNorm(p){
   return out;
 }
 function absExpand(c){
+  var k = absPayKey(c.lien), p = k ? ABS_PAY[absKeyStr(k)] : null;
+  // Demande a l'etape 'rh' deja refusee par le directeur (dec/decD='non' dans le payload) mais
+  // encore en_attente/attente_telechargement cote Excel tant que la RH n'a pas clique sur
+  // Telecharger : ne doit plus occuper le planning (cf. commentaire dans absEnrich).
+  if (c.etape === 'rh' && p && (p.dec === 'non' || p.decD === 'non')) return [];
   var isAbs = /ABS/.test(String(c.type||'').toUpperCase());
   if (!isAbs) return [c];
-  var k = absPayKey(c.lien), p = k ? ABS_PAY[absKeyStr(k)] : null;
   var n = absNorm(p), ov = STATE.motifs[c.rid] || '';
   var out = [];
   if (n.cp){
@@ -2765,7 +2769,13 @@ function absExpand(c){
 function absEnrich(list, onlyIf){
   var todo = [], seen = {};
   list.forEach(function(c){
-    if (!/ABS/.test(String(c.type||'').toUpperCase())) return;
+    // Normalement reserve aux lignes ABS (pour retrouver le vrai motif RTT/CSS/evt fam...), mais
+    // une ligne a l'etape 'rh' (CP ou ABS) porte deja la decision du directeur (dec/decD) dans son
+    // payload alors que le statut Excel reste 'en_attente'/'attente_telechargement' tant que la RH
+    // n'a pas clique sur Telecharger (cf. logRHValide) : on recupere aussi ce payload-la pour que
+    // absExpand puisse exclure du planning une demande deja refusee mais pas encore telechargee
+    // (ex: RTT refuse de DECLERCK-DESBOIS Mathieu, signale le 2026-11-30, reste en_attente cote RH).
+    if (!/ABS/.test(String(c.type||'').toUpperCase()) && c.etape !== 'rh') return;
     if (onlyIf && !onlyIf(c)) return;
     var k = absPayKey(c.lien); if (!k) return;
     var ck = absKeyStr(k);
@@ -3103,7 +3113,7 @@ function dirsBuildAbs(demandes){
       var debut = edevDay(d.date_debut);
       return { rid: d.id, lien: d.lien || '', nom: d.nom, prenom: d.prenom,
                k1: normalizeNom(d.nom) + normalizeNom(d.prenom), k2: normalizeNom(d.prenom) + normalizeNom(d.nom),
-               type: d.type, statut: d.statut, debut: debut, fin: edevDay(d.date_fin) || debut };
+               type: d.type, statut: d.statut, etape: d.etape, debut: debut, fin: edevDay(d.date_fin) || debut };
     })
     .filter(function(c){ return c.debut && (!hasKeys || keys[c.k1] || keys[c.k2]); });
   dirsRebuild();
@@ -3780,7 +3790,7 @@ function loadAll(){
       .filter(function(d){ return ['valide','en_attente','telecharge','attente_telechargement'].indexOf(d.statut) !== -1; })
       .map(function(d){
         var debut = edevDay(d.date_debut);
-        return { rid: d.id, lien: d.lien || '', nom: d.nom, prenom: d.prenom, type: d.type, statut: d.statut, debut: debut, fin: edevDay(d.date_fin) || debut };
+        return { rid: d.id, lien: d.lien || '', nom: d.nom, prenom: d.prenom, type: d.type, statut: d.statut, etape: d.etape, debut: debut, fin: edevDay(d.date_fin) || debut };
       })
       .filter(function(c){ return c.debut; });
     edevRebuild();
