@@ -889,11 +889,30 @@ function cpListAbsInfo(d){
    encore en cache) — sert a ne lancer l'enrichissement qu'une fois par lot. */
 function ficheNeedsAbsEnrich(items){
   return items.some(function(d){
-    if (!/ABS/.test(String(d.type || '').toUpperCase())) return false;
+    // meme elargissement que dans absEnrich (voir son commentaire) : une ligne a l'etape 'rh'
+    // (CP ou ABS) porte deja la decision du directeur dans son payload, utile pour l'afficher
+    // sur la carte "en attente" de renderCP avant meme que la RH ait cloture la demande.
+    if (!/ABS/.test(String(d.type || '').toUpperCase()) && d.etape !== 'rh') return false;
     var k = absPayKey(d.lien);
     if (!k) return false;
     return !(absKeyStr(k) in ABS_PAY);
   });
+}
+/* Decision deja connue (dec/decD) pour une demande encore a l'etape 'rh', via le payload
+   recupere par absEnrich/ficheNeedsAbsEnrich -- avant meme que la RH ait clique sur
+   "Telecharger le PDF" (ce qui est l'etape qui ecrirait enfin 'valide'/'refuse' dans le
+   statut Excel, cf. logRHValide). Retourne 'valide', 'refuse' ou null (pas encore connue /
+   pas a l'etape 'rh'). */
+function rhDecisionConnue(d){
+  if (d.etape !== 'rh') return null;
+  var k = absPayKey(d.lien);
+  if (!k) return null;
+  var p = ABS_PAY[absKeyStr(k)];
+  if (!p) return null;
+  var dec = p.decD || p.dec;
+  if (dec === 'non') return 'refuse';
+  if (dec === 'oui') return 'valide';
+  return null;
 }
 
 function renderFicheCollab(){
@@ -1116,7 +1135,14 @@ function renderCP(){
       var consultBtn = d.lien ? '<a class="consult" href="' + esc(d.lien) + '" target="_blank" rel="noopener">👁️ Consulter</a>' : '';
       var njours = joursDepuisNum(d.date_derniere_action);
       var retard = njours !== null && njours >= SEUIL_RETARD_JOURS;
-      return '<div class="item-card en_attente' + (retard ? ' en-retard' : '') + '" id="card-cp-' + domId(d.id) + '"><div class="top"><span class="who">' + who + '</span><span class="tag en_attente">' + type + '</span></div>' +
+      // Demande encore a l'etape 'rh' (en attente que la RH telecharge/archive le PDF) mais dont
+      // la decision du directeur est deja connue (dec/decD recupere via absEnrich) : on l'affiche
+      // des maintenant, pour que la RH sache en un coup d'oeil qu'il n'y a qu'a cloturer un refus
+      // deja acte, plutot que de decouvrir la decision seulement en ouvrant le lien.
+      var decisionConnue = rhDecisionConnue(d);
+      var decisionPill = decisionConnue === 'refuse' ? '<span class="tag refuse">Déjà refusée</span>'
+        : decisionConnue === 'valide' ? '<span class="tag complet">Déjà accordée</span>' : '';
+      return '<div class="item-card en_attente' + (retard ? ' en-retard' : '') + '" id="card-cp-' + domId(d.id) + '"><div class="top"><span class="who">' + who + '</span><span class="tag en_attente">' + type + '</span>' + decisionPill + '</div>' +
         '<div class="meta">' + soc + ' — ' + dates + detailBit + (attente ? '<br>' + attente : '') + '</div>' +
         '<div class="since' + (retard ? ' retard' : '') + '">' + (retard ? '⚠ ' : '') + joursDepuis(d.date_derniere_action) + '</div>' +
         '<div class="btnrow">' + consultBtn + relanceBtn + editBtn + deleteBtn + '</div></div>';
