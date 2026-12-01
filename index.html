@@ -587,6 +587,7 @@ var N8N_VAR_RELANCE = 'https://edgard-opticiens.app.n8n.cloud/webhook/variables-
 var N8N_CP_RELANCE = 'https://edgard-opticiens.app.n8n.cloud/webhook/conges-relance-manuelle';
 var N8N_CP_SUPPRIMER = 'https://edgard-opticiens.app.n8n.cloud/webhook/conges-supprimer-manuelle';
 var N8N_CP_CORRIGER_NOM = 'https://edgard-opticiens.app.n8n.cloud/webhook/conges-corriger-nom';
+var N8N_CP_CORRIGER_DATES = 'https://edgard-opticiens.app.n8n.cloud/webhook/conges-corriger-dates';
 var N8N_HS        = 'https://edgard-opticiens.app.n8n.cloud/webhook/get-heures-sup';
 var N8N_HS_CORRIGER = 'https://edgard-opticiens.app.n8n.cloud/webhook/heures-sup-corriger';
 var N8N_ACOMPTE   = 'https://edgard-opticiens.app.n8n.cloud/webhook/get-acompte';
@@ -703,6 +704,12 @@ function joursDepuisNum(dateVal){
 function fmtDate(dateVal){
   var d = excelOrIsoDate(dateVal);
   return d ? d.toLocaleDateString('fr-FR') : '';
+}
+function isoDateInput(dateVal){
+  var d = excelOrIsoDate(dateVal);
+  if (!d) return '';
+  var y = d.getFullYear(), m = d.getMonth()+1, day = d.getDate();
+  return y + '-' + (m<10?'0':'') + m + '-' + (day<10?'0':'') + day;
 }
 function esc(s){ return (s||'').toString().replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
 function domId(s){ return String(s||'').replace(/[^a-zA-Z0-9_-]/g,'_'); }
@@ -1114,12 +1121,13 @@ function renderCP(){
       var detailBit = absInfo && absInfo.detail ? ' · ' + esc(absInfo.detail) : '';
       var consultBtn = d.lien ? '<a class="consult" href="' + esc(d.lien) + '" target="_blank" rel="noopener">👁️ Consulter</a>' : '';
       var editBtn = '<button type="button" class="edit" id="edit-cp-' + domId(d.id) + '" onclick="ouvrirCorrectionNomCP(\'' + attrSafe(d.id) + '\')">✏️ Corriger nom</button>';
+      var editDatesBtn = '<button type="button" class="edit" id="edit-dates-cp-' + domId(d.id) + '" onclick="ouvrirCorrectionDatesCP(\'' + attrSafe(d.id) + '\')">📅 Corriger dates</button>';
       var annulerBtn = '<button type="button" class="delete" id="annuler-cp-' + domId(d.id) + '" onclick="annulerCP(\'' + attrSafe(d.id) + '\')">↩️ Annuler</button>';
       var refuse = d.statut === 'refuse';
       return '<div class="item-card ' + (refuse ? 'refuse' : 'complet') + '" id="card-cp-' + domId(d.id) + '"><div class="top"><span class="who">' + who + '</span><span class="tag complet">' + type + '</span>' + (refuse ? '<span class="tag refuse">Refusée</span>' : '') + '</div>' +
         '<div class="meta">' + soc + ' — ' + dates + detailBit + '</div>' +
         '<div class="since">' + (refuse ? 'Refusée le ' : 'Validée le ') + fmtDate(d.date_derniere_action) + '</div>' +
-        '<div class="btnrow">' + consultBtn + editBtn + annulerBtn + '</div></div>';
+        '<div class="btnrow">' + consultBtn + editBtn + editDatesBtn + annulerBtn + '</div></div>';
     }).join('') + '</div>' : '<div class="empty">Aucune demande terminée' + (activeSoc ? ' pour ' + esc(activeSoc) : '') + '.</div>';
   } else {
     body = filtered.length ? '<div class="item-grid">' + filtered.map(function(d){
@@ -1852,6 +1860,80 @@ function validerCorrectionNomCP(id, close){
         var nouveauNom = (res.data.nom || nom), nouveauPrenom = (res.data.prenom || prenom);
         [STATE.cp, STATE.cpHistorique].forEach(function(liste){
           (liste||[]).forEach(function(x){ if (x.id === id){ x.nom = nouveauNom; x.prenom = nouveauPrenom; } });
+        });
+        if (close) close();
+        renderCP();
+      } else {
+        if (msg) msg.textContent = (res.data && res.data.error) || "Erreur lors de la correction.";
+        if (btn){ btn.disabled = false; btn.textContent = 'Corriger'; }
+      }
+    })
+    .catch(function(){
+      if (msg) msg.textContent = "Erreur lors de la correction — réessayez.";
+      if (btn){ btn.disabled = false; btn.textContent = 'Corriger'; }
+    });
+}
+
+/* Correction RH des dates/nombre de jours d'une demande de CP deja validee (ex: erreur de
+   saisie du collaborateur ou du directeur decouverte apres coup). Correctif RH direct, sans
+   redemander de signature au directeur (cf. decision prise avec Jonathan le 2026-12-01) : le
+   backend met a jour a la fois le fichier Excel (Feuil1 et/ou Archive) et le lien court signe
+   (conges_liens_courts), pour que la fiche/le PDF regenere a partir du lien reflete la correction.
+   Si le PDF a deja ete telecharge par la RH, on affiche juste un avertissement (pas de blocage) :
+   la RH reste responsable de retelecharger/renvoyer le PDF a jour si besoin. */
+function ouvrirCorrectionDatesCP(id){
+  var d = STATE.cp.filter(function(x){ return x.id === id; })[0] || STATE.cpHistorique.filter(function(x){ return x.id === id; })[0];
+  if (!d){ alert("Demande introuvable — actualisez le tableau et réessayez."); return; }
+  var old = document.getElementById('cp-correction-dates'); if (old) old.remove();
+  var avertissementTelecharge = d.statut === 'telecharge'
+    ? '<div style="font-size:11.5px;color:#9a6700;background:#fff6e5;border:1px solid #f0d99a;border-radius:7px;padding:7px 9px;margin-bottom:10px">⚠️ Le PDF de cette demande a déjà été téléchargé. La correction ne le régénère pas automatiquement — pensez à retélécharger/renvoyer le PDF à jour si besoin.</div>'
+    : '';
+  var ov = document.createElement('div');
+  ov.id = 'cp-correction-dates';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = '<div style="background:#fff;border-radius:14px;padding:20px 22px;max-width:380px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.28);font-family:\'Inter\',sans-serif;color:#1a1a1a">' +
+    '<div style="font-family:\'Fraunces\',serif;font-size:16px;font-weight:700;margin-bottom:4px">Corriger les dates</div>' +
+    '<div style="font-size:12.5px;color:#666;margin-bottom:14px">' + esc(d.societe||'') + ' — ' + esc(d.prenom||'') + ' ' + esc((d.nom||'').toUpperCase()) + '</div>' +
+    avertissementTelecharge +
+    '<label style="font-size:11.5px;color:#666;display:block;margin-bottom:3px">Date de début</label>' +
+    '<input type="date" id="cp-correction-dates-debut" value="' + esc(isoDateInput(d.date_debut)) + '" style="width:100%;font-family:inherit;font-size:13px;padding:7px 9px;border:1px solid #ddd;border-radius:7px;margin-bottom:10px;box-sizing:border-box">' +
+    '<label style="font-size:11.5px;color:#666;display:block;margin-bottom:3px">Date de fin</label>' +
+    '<input type="date" id="cp-correction-dates-fin" value="' + esc(isoDateInput(d.date_fin)) + '" style="width:100%;font-family:inherit;font-size:13px;padding:7px 9px;border:1px solid #ddd;border-radius:7px;margin-bottom:10px;box-sizing:border-box">' +
+    '<label style="font-size:11.5px;color:#666;display:block;margin-bottom:3px">Nombre de jours</label>' +
+    '<input type="number" step="0.5" min="0.5" id="cp-correction-dates-jours" value="' + esc(d.nb_jours||'') + '" style="width:100%;font-family:inherit;font-size:13px;padding:7px 9px;border:1px solid #ddd;border-radius:7px;box-sizing:border-box">' +
+    '<div style="font-size:11px;color:#999;margin-top:10px">Corrige une demande déjà validée (ex. erreur de saisie). Aucune nouvelle signature n\'est redemandée au directeur.</div>' +
+    '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;align-items:center"><span id="cp-correction-dates-msg" style="font-size:12px;color:#c0392b;flex:1"></span>' +
+    '<button id="cp-correction-dates-close" style="font-family:inherit;font-size:12.5px;padding:8px 16px;border:1px solid #ddd;border-radius:8px;background:#fff;cursor:pointer">Annuler</button>' +
+    '<button id="cp-correction-dates-save" style="font-family:inherit;font-size:12.5px;padding:8px 16px;border:none;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer">Corriger</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){ ov.remove(); }
+  ov.addEventListener('click', function(e){ if (e.target === ov) close(); });
+  document.getElementById('cp-correction-dates-close').onclick = close;
+  document.getElementById('cp-correction-dates-save').onclick = function(){ validerCorrectionDatesCP(id, close); };
+}
+function validerCorrectionDatesCP(id, close){
+  var debutInput = document.getElementById('cp-correction-dates-debut');
+  var finInput = document.getElementById('cp-correction-dates-fin');
+  var joursInput = document.getElementById('cp-correction-dates-jours');
+  var msg = document.getElementById('cp-correction-dates-msg');
+  var dateDebut = (debutInput && debutInput.value || '').trim();
+  var dateFin = (finInput && finInput.value || '').trim();
+  var nbJours = Number(joursInput && joursInput.value);
+  if (!dateDebut || !dateFin){ if (msg) msg.textContent = 'Les deux dates sont obligatoires.'; return; }
+  if (dateFin < dateDebut){ if (msg) msg.textContent = 'La date de fin doit être postérieure ou égale à la date de début.'; return; }
+  if (!nbJours || nbJours <= 0){ if (msg) msg.textContent = 'Nombre de jours invalide.'; return; }
+  var btn = document.getElementById('cp-correction-dates-save');
+  if (btn){ btn.disabled = true; btn.textContent = 'Enregistrement…'; }
+  if (msg) msg.textContent = '';
+  authFetch(N8N_CP_CORRIGER_DATES, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ id: id, date_debut: dateDebut, date_fin: dateFin, nb_jours: nbJours })
+  }, 25000).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(data){ return {ok:r.ok, data:data}; }); })
+    .then(function(res){
+      if (res.ok && res.data && res.data.ok){
+        var nouveauDebut = (res.data.date_debut || dateDebut), nouveauFin = (res.data.date_fin || dateFin), nouveauxJours = (res.data.nb_jours || nbJours);
+        [STATE.cp, STATE.cpHistorique].forEach(function(liste){
+          (liste||[]).forEach(function(x){ if (x.id === id){ x.date_debut = nouveauDebut; x.date_fin = nouveauFin; x.nb_jours = nouveauxJours; } });
         });
         if (close) close();
         renderCP();
