@@ -1769,7 +1769,7 @@ function supprimerCP(id){
   authFetch(N8N_CP_SUPPRIMER, {
     method: 'POST', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ id: d.id })
-  }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(data){ return {ok:r.ok, data:data}; }); })
+  }, 40000).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(data){ return {ok:r.ok, data:data}; }); })
     .then(function(res){
       if (res.ok && res.data && res.data.ok){
         STATE.cp = STATE.cp.filter(function(x){ return x.id !== id; });
@@ -1800,7 +1800,7 @@ function annulerCP(id){
   authFetch(N8N_CP_SUPPRIMER, {
     method: 'POST', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ id: d.id })
-  }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(data){ return {ok:r.ok, data:data}; }); })
+  }, 40000).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(data){ return {ok:r.ok, data:data}; }); })
     .then(function(res){
       if (res.ok && res.data && res.data.ok){
         STATE.cpHistorique = STATE.cpHistorique.filter(function(x){ return x.id !== id; });
