@@ -2585,6 +2585,9 @@ function buildPanels(){
         '<div class="panel-body"></div>' +
       '</div>' +
     '</div>';
+  P.pointsrh = '<div class="panel" id="sec-pointsrh" style="--pc:#C9A84C">' +
+      '<div class="panel-face" style="cursor:pointer" onclick="window.open(\'https://edgard-opticiens.github.io/points-rh/\',\'_blank\')"><div><div class="n">→</div><div class="l">Infos à remonter à Fabienne</div></div></div>' +
+    '</div>';
   P.var = '<div class="panel" id="sec-var" style="--pc:#2980B9">' +
       '<div class="panel-face" onclick="togglePanel(\'sec-var\')"><div><div class="n" id="var-count">…</div><div class="l">Magasins variables paie à jour</div></div><div class="chev">▾</div></div>' +
       '<div class="panel-preview" id="var-preview" onclick="togglePanel(\'sec-var\')"></div>' +
@@ -2725,7 +2728,7 @@ function buildPanels(){
     return '<section class="dash-sec"><div class="sec-head"><div><div class="eb">' + num + '</div><h2>' + title + '</h2></div><p>' + desc + '</p></div><div class="ve-stack">' + html + '</div></section>';
   }
   document.getElementById('panels').innerHTML =
-    sec('Partie 1', 'RH', 'Congés et absences, variables de paie, heures supplémentaires et acomptes, notes de frais, plannings des apprentis, liens courts, samedis tournants.', P.cp + P.var + P.hsac + P.ndf + P.plannings + P.liens + P.samedis) +
+    sec('Partie 1', 'RH', 'Congés et absences, variables de paie, heures supplémentaires et acomptes, notes de frais, plannings des apprentis, liens courts, samedis tournants, infos à remonter à la responsable.', P.cp + P.var + P.hsac + P.ndf + P.plannings + P.liens + P.samedis + P.pointsrh) +
     sec('Partie 2', 'Informations diverses', 'Soldes de congés, planning d\'Edgard Développement, planning consolidé des directeurs, indicateurs RH généraux, suivi du personnel et statistiques d\'utilisation du portail RH.', P.soldes + P.edev + P.dirs + P.indic + P.suivi + P.stats) +
     secLibre('Partie 3', 'Vie d\'équipe', 'Anniversaires à venir, arrivées récentes et trombinoscope par magasin.', P.anniv + P.nouveaux + P.trombino);
   renderTrombino();
