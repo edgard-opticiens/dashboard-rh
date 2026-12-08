@@ -408,6 +408,37 @@ table.dgrid{border-collapse:separate;border-spacing:0;font-size:11px;width:100%}
 .bs-donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 @media(max-width:760px){.st-kpis{grid-template-columns:1fr}.bs-kpis{grid-template-columns:1fr 1fr}.st-grid{grid-template-columns:1fr}.st-hbar{grid-template-columns:minmax(80px,45%) 1fr auto}}
 #sec-stats .panel-toolbar{flex-wrap:wrap;gap:6px 0;justify-content:flex-end}
+
+#prh-modal{display:none;position:fixed;inset:0;background:rgba(28,23,16,.5);z-index:300;align-items:flex-start;justify-content:center;padding:28px 14px;overflow-y:auto}
+#prh-modal.open{display:flex}
+.prh-box{background:#fff;border-radius:14px;border-top:5px solid #C9A84C;width:100%;max-width:640px;padding:22px 24px 26px;position:relative;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.prh-box h2{font-family:'Fraunces',Georgia,serif;font-size:23px;margin:0}
+.prh-sub{color:#888;font-size:12.5px;margin-top:3px}
+.prh-x{position:absolute;top:12px;right:14px;background:none;border:0;font-size:24px;color:#999;cursor:pointer;line-height:1}
+.prh-tabs{display:flex;gap:8px;margin:16px 0 12px}
+.prh-chip{border:1px solid #D9D4C3;background:#fff;border-radius:20px;padding:6px 14px;font:600 12.5px inherit;cursor:pointer;color:#1A1A1A}
+.prh-chip.on{background:#1A1A1A;color:#fff;border-color:#1A1A1A}
+.prh-form{background:#F9F7F2;border-radius:10px;padding:14px;margin-bottom:12px}
+.prh-form label{display:block;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:#888;font-weight:700;margin:0 0 5px}
+.prh-form input,.prh-form textarea,.prh-q{width:100%;background:#fff;border:1px solid #E4E0D3;border-radius:7px;padding:9px 11px;font:14px inherit;color:#1A1A1A;margin-bottom:11px;box-sizing:border-box}
+.prh-form textarea{min-height:72px;resize:vertical}
+.prh-who{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.prh-btn{background:#C9A84C;border:0;border-radius:8px;padding:11px;width:100%;font:700 14px inherit;color:#1A1A1A;cursor:pointer}
+.prh-btn:disabled{opacity:.5}
+.prh-link{background:none;border:0;color:#888;font:12.5px inherit;cursor:pointer;text-decoration:underline;margin-top:6px}
+.prh-err{color:#B5453F;font-size:12.5px;min-height:16px;margin:0 0 8px}
+.prh-card{border-left:4px solid #C9A84C;background:#F9F7F2;border-radius:8px;padding:12px 15px;margin-top:8px}
+.prh-card.sent{border-left-color:#C9C3AE}
+.prh-t{font-weight:700;font-size:14.5px}
+.prh-d{color:#555;font-size:13px;line-height:1.5;margin-top:3px;white-space:pre-wrap}
+.prh-m{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-size:11.5px;color:#999;gap:8px;flex-wrap:wrap}
+.prh-m b{color:#9A7F2F;font-size:14px}
+.prh-act button{background:none;border:0;color:#9A7F2F;font:600 12px inherit;cursor:pointer;margin-left:10px}
+.prh-act button.del{color:#B5453F}
+.prh-day{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin:20px 0 2px;color:#555}
+.prh-empty{color:#999;text-align:center;padding:22px 0;font-size:13.5px}
+.prh-info{font-size:12.5px;color:#777;margin:2px 0 8px}
+.prh-pill{background:#E9F3E3;color:#3F7A2E;font-weight:700;font-size:10.5px;padding:2px 9px;border-radius:20px}
 </style>
 </head>
 <body>
@@ -2586,7 +2617,7 @@ function buildPanels(){
       '</div>' +
     '</div>';
   P.pointsrh = '<div class="panel" id="sec-pointsrh" style="--pc:#C9A84C">' +
-      '<div class="panel-face" style="cursor:pointer" onclick="window.open(\'https://edgard-opticiens.github.io/points-rh/\',\'_blank\')"><div><div class="n">→</div><div class="l">Infos à remonter à Fabienne</div></div></div>' +
+      '<div class="panel-face" style="cursor:pointer" onclick="prhOpen()"><div><div class="n">→</div><div class="l">Infos à remonter à Fabienne</div></div></div>' +
     '</div>';
   P.var = '<div class="panel" id="sec-var" style="--pc:#2980B9">' +
       '<div class="panel-face" onclick="togglePanel(\'sec-var\')"><div><div class="n" id="var-count">…</div><div class="l">Magasins variables paie à jour</div></div><div class="chev">▾</div></div>' +
@@ -4373,6 +4404,107 @@ function loadAll(){
     });
   }
 })();
+</script>
+
+<script>
+/* ===== Infos à remonter à la responsable (pop-up) — même session RH que le dashboard ===== */
+var PRH_API = 'https://edgard-opticiens.app.n8n.cloud/webhook/points-rh';
+var PRH_AUTEURS = ['Audrey', 'Aurélie', 'Jonathan'];
+var PRH_POINTS = [], PRH_EDIT = 0, PRH_WHO = '', PRH_BUILT = false;
+function prhEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function prh$(id){ return document.getElementById(id); }
+function prhCall(body){
+  var a = authGet();
+  if (!a) return Promise.resolve({ ok:false, error:'session' });
+  body.token = a.token;
+  return fetch(PRH_API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(function(r){ return r.json(); });
+}
+function prhBuild(){
+  if (PRH_BUILT) return; PRH_BUILT = true;
+  var m = document.createElement('div'); m.id = 'prh-modal';
+  m.innerHTML =
+    '<div class="prh-box"><button class="prh-x" onclick="prhClose()" aria-label="Fermer">×</button>' +
+    '<h2>Infos à remonter</h2><div class="prh-sub">Envoi automatique à Fabienne chaque soir à 18 h (jours ouvrés)</div>' +
+    '<div class="prh-tabs"><button class="prh-chip on" id="prh-tab1" onclick="prhTab(0)">À envoyer ce soir</button><button class="prh-chip" id="prh-tab2" onclick="prhTab(1)">Historique</button></div>' +
+    '<div id="prh-p1"><div class="prh-form"><label>Qui saisit ?</label><div class="prh-who" id="prh-who"></div>' +
+    '<label for="prh-titre">Titre</label><input id="prh-titre" maxlength="120" placeholder="Ex. : Arrêt prolongé, magasin B">' +
+    '<label for="prh-detail">Détail (2 lignes suffisent)</label><textarea id="prh-detail" maxlength="1000" placeholder="Ce que Fabienne doit savoir"></textarea>' +
+    '<div class="prh-err" id="prh-err"></div><button class="prh-btn" id="prh-save" onclick="prhSave()">Ajouter</button>' +
+    '<div style="text-align:center"><button class="prh-link" id="prh-cancel" style="display:none" onclick="prhReset()">Annuler la modification</button></div></div>' +
+    '<div class="prh-info">Ces infos partiront ce soir à 18 h. Vous pouvez les modifier ou les supprimer jusque-là.</div><div id="prh-list1"></div></div>' +
+    '<div id="prh-p2" style="display:none"><input class="prh-q" id="prh-q" placeholder="Rechercher un mot, un magasin, un prénom…" oninput="prhRender()"><div id="prh-list2"></div></div></div>';
+  m.addEventListener('click', function(e){ if (e.target === m) prhClose(); });
+  document.body.appendChild(m);
+}
+function prhOpen(){
+  prhBuild();
+  try { PRH_WHO = localStorage.getItem('prhAuteur') || ''; } catch(e){ PRH_WHO = ''; }
+  if (PRH_AUTEURS.indexOf(PRH_WHO) === -1) PRH_WHO = '';
+  prhWho(); prhTab(0); prh$('prh-modal').classList.add('open'); prhLoad();
+}
+function prhClose(){ prh$('prh-modal').classList.remove('open'); }
+function prhTab(h){
+  prh$('prh-tab1').classList.toggle('on', !h); prh$('prh-tab2').classList.toggle('on', !!h);
+  prh$('prh-p1').style.display = h ? 'none' : ''; prh$('prh-p2').style.display = h ? '' : 'none';
+}
+function prhWho(){
+  prh$('prh-who').innerHTML = PRH_AUTEURS.map(function(a){ return '<button class="prh-chip' + (a === PRH_WHO ? ' on' : '') + '" onclick="prhSetWho(\'' + a + '\')">' + a + '</button>'; }).join('');
+}
+function prhSetWho(a){ PRH_WHO = a; try { localStorage.setItem('prhAuteur', a); } catch(e){} prhWho(); }
+var PRH_MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+var PRH_JOURS = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+function prhJour(j){ var d = new Date(j + 'T12:00:00Z'), n = d.getUTCDate(); return PRH_JOURS[d.getUTCDay()] + ' ' + n + (n === 1 ? 'er' : '') + ' ' + PRH_MOIS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+function prhCard(p, ed){
+  var h = '<div class="prh-card' + (p.envoye ? ' sent' : '') + '"><div class="prh-t">' + prhEsc(p.titre) + '</div>';
+  if (p.detail) h += '<div class="prh-d">' + prhEsc(p.detail) + '</div>';
+  h += '<div class="prh-m"><span><b>' + prhEsc(p.auteur) + '</b> · ' + prhEsc(p.jour.split('-').reverse().join('/')) + ' ' + prhEsc(p.heure) + '</span>';
+  h += ed ? '<span class="prh-act"><button onclick="prhEditId(' + p.id + ')">Modifier</button><button class="del" onclick="prhDel(' + p.id + ')">Supprimer</button></span>' : '<span class="prh-pill">Envoyé</span>';
+  return h + '</div></div>';
+}
+function prhRender(){
+  var att = PRH_POINTS.filter(function(p){ return !p.envoye; }).sort(function(a,b){ return (a.jour + a.heure) < (b.jour + b.heure) ? -1 : 1; });
+  prh$('prh-list1').innerHTML = att.length ? att.map(function(p){ return prhCard(p, true); }).join('') : '<div class="prh-empty">Rien à envoyer pour le moment.</div>';
+  var q = prh$('prh-q').value.trim().toLowerCase();
+  var sent = PRH_POINTS.filter(function(p){ return p.envoye && (!q || (p.titre + ' ' + p.detail + ' ' + p.auteur).toLowerCase().indexOf(q) !== -1); })
+    .sort(function(a,b){ return (a.jour + a.heure) < (b.jour + b.heure) ? 1 : -1; });
+  var html = '', cur = '';
+  sent.forEach(function(p){ if (p.jour !== cur) { cur = p.jour; html += '<div class="prh-day">' + prhEsc(prhJour(cur)) + '</div>'; } html += prhCard(p, false); });
+  prh$('prh-list2').innerHTML = html || '<div class="prh-empty">' + (q ? 'Aucun résultat.' : 'L’historique apparaîtra après le premier envoi.') + '</div>';
+}
+function prhLoad(){
+  return prhCall({ action:'lister' }).then(function(j){
+    if (j && j.ok) { PRH_POINTS = j.points || []; prhRender(); }
+    else if (j && (j.error === 'session' || j.error === 'acces')) { prh$('prh-list1').innerHTML = '<div class="prh-empty">Session expirée : rechargez la page et reconnectez-vous.</div>'; }
+  }).catch(function(){ prh$('prh-list1').innerHTML = '<div class="prh-empty">Connexion impossible, réessayez.</div>'; });
+}
+function prhReset(){
+  PRH_EDIT = 0; prh$('prh-titre').value = ''; prh$('prh-detail').value = ''; prh$('prh-err').textContent = '';
+  prh$('prh-save').textContent = 'Ajouter'; prh$('prh-cancel').style.display = 'none';
+}
+function prhEditId(id){
+  var p = PRH_POINTS.filter(function(x){ return x.id === id; })[0]; if (!p) return;
+  PRH_EDIT = id; prhSetWho(p.auteur); prh$('prh-titre').value = p.titre; prh$('prh-detail').value = p.detail;
+  prh$('prh-save').textContent = 'Enregistrer la modification'; prh$('prh-cancel').style.display = '';
+  prh$('prh-modal').scrollTop = 0;
+}
+function prhDel(id){
+  if (!confirm('Supprimer cette info ?')) return;
+  prhCall({ action:'supprimer', id:id }).then(function(j){ if (j && j.ok) prhLoad(); });
+}
+function prhSave(){
+  var t = prh$('prh-titre').value.trim(), d = prh$('prh-detail').value.trim();
+  if (!PRH_WHO) { prh$('prh-err').textContent = 'Choisissez qui saisit.'; return; }
+  if (!t) { prh$('prh-err').textContent = 'Le titre est obligatoire.'; return; }
+  prh$('prh-err').textContent = ''; prh$('prh-save').disabled = true;
+  var b = { action: PRH_EDIT ? 'modifier' : 'ajouter', auteur: PRH_WHO, titre: t, detail: d };
+  if (PRH_EDIT) b.id = PRH_EDIT;
+  prhCall(b).then(function(j){
+    if (j && j.ok) { prhReset(); return prhLoad(); }
+    prh$('prh-err').textContent = 'Enregistrement impossible, réessayez.';
+  }).catch(function(){ prh$('prh-err').textContent = 'Connexion impossible, réessayez.'; })
+    .then(function(){ prh$('prh-save').disabled = false; });
+}
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && PRH_BUILT && prh$('prh-modal').classList.contains('open')) prhClose(); });
 </script>
 </body>
 </html>
