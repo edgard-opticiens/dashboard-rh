@@ -2619,7 +2619,8 @@ function buildPanels(){
       '</div>' +
     '</div>';
   P.pointsrh = '<div class="panel" id="sec-pointsrh" style="--pc:#C9A84C">' +
-      '<div class="panel-face" style="cursor:pointer" onclick="prhOpen()"><div><div class="n">→</div><div class="l">Infos à remonter à Fabienne</div></div></div>' +
+      '<div class="panel-face" style="cursor:pointer" onclick="prhOpen()"><div><div class="n" id="prh-count">…</div><div class="l">Infos à remonter à Fabienne</div></div></div>' +
+      '<div class="panel-preview" id="prh-preview" style="cursor:pointer" onclick="prhOpen()"></div>' +
     '</div>';
   P.var = '<div class="panel" id="sec-var" style="--pc:#2980B9">' +
       '<div class="panel-face" onclick="togglePanel(\'sec-var\')"><div><div class="n" id="var-count">…</div><div class="l">Magasins variables paie à jour</div></div><div class="chev">▾</div></div>' +
@@ -3873,6 +3874,7 @@ function renderSamedis(){
 function loadAll(){
   document.getElementById('lastUpdate').textContent = 'Chargement...';
   buildPanels();
+  try { prhCardLoad(); } catch(e){}
 
   var periodes = periodesDisponibles();
   var sel = document.getElementById('var-periode-select');
@@ -4444,7 +4446,7 @@ function prhOpen(){
   if (PRH_AUTEURS.indexOf(PRH_WHO) === -1) PRH_WHO = '';
   prhWho(); prhTab(0); prh$('prh-modal').classList.add('open'); prhLoad();
 }
-function prhClose(){ prh$('prh-modal').classList.remove('open'); }
+function prhClose(){ prh$('prh-modal').classList.remove('open'); prhCardLoad(); }
 function prhTab(h){
   prh$('prh-tab1').classList.toggle('on', !h); prh$('prh-tab2').classList.toggle('on', !!h);
   prh$('prh-p1').style.display = h ? 'none' : ''; prh$('prh-p2').style.display = h ? '' : 'none';
@@ -4478,9 +4480,28 @@ function prhRender(){
 }
 function prhLoad(){
   return prhCall({ action:'lister' }).then(function(j){
-    if (j && j.ok) { PRH_POINTS = j.points || []; prhRender(); }
+    if (j && j.ok) { PRH_POINTS = j.points || []; prhRender(); prhRefreshCard(); }
     else if (j && (j.error === 'session' || j.error === 'acces')) { prh$('prh-list1').innerHTML = '<div class="prh-empty">Session expirée : rechargez la page et reconnectez-vous.</div>'; }
   }).catch(function(){ prh$('prh-list1').innerHTML = '<div class="prh-empty">Connexion impossible, réessayez.</div>'; });
+}
+function prhRefreshCard(){
+  var c = prh$('prh-count'), pv = prh$('prh-preview');
+  if (!c || !pv) return;
+  var att = PRH_POINTS.filter(function(p){ return !p.envoye; }).sort(function(a,b){ return (a.jour + a.heure) < (b.jour + b.heure) ? -1 : 1; });
+  c.textContent = att.length; c.classList.toggle('ok', att.length === 0);
+  var h = att.slice(0, 2).map(function(p){ return '<div class="pv-item">' + prhEsc(p.auteur) + ' — ' + prhEsc(p.titre) + '</div>'; }).join('');
+  if (att.length > 2) h += '<div class="pv-more">+ ' + (att.length - 2) + ' autre' + (att.length - 2 > 1 ? 's' : '') + '</div>';
+  if (!att.length) h = '<div class="pv-item">Rien à envoyer ce soir</div>';
+  var lim = new Date(Date.now() - 7 * 86400000).toISOString();
+  var rep = PRH_POINTS.filter(function(p){ return p.envoye && p.commentaire && p.commente_le && p.commente_le > lim; }).length;
+  if (rep) h += '<div class="pv-item" style="color:#2F6FA8;font-weight:600">💬 ' + rep + ' réponse' + (rep > 1 ? 's' : '') + ' de Fabienne</div>';
+  pv.innerHTML = h;
+}
+function prhCardLoad(){
+  return prhCall({ action:'lister' }).then(function(j){
+    if (j && j.ok) { PRH_POINTS = j.points || []; prhRefreshCard(); }
+    else { var c = prh$('prh-count'); if (c) c.textContent = '–'; }
+  }).catch(function(){ var c = prh$('prh-count'); if (c) c.textContent = '–'; });
 }
 function prhReset(){
   PRH_EDIT = 0; prh$('prh-titre').value = ''; prh$('prh-detail').value = ''; prh$('prh-err').textContent = '';
