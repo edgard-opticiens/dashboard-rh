@@ -428,6 +428,8 @@ table.dgrid{border-collapse:separate;border-spacing:0;font-size:11px;width:100%}
 .prh-link{background:none;border:0;color:#888;font:12.5px inherit;cursor:pointer;text-decoration:underline;margin-top:6px}
 .prh-err{color:#B5453F;font-size:12.5px;min-height:16px;margin:0 0 8px}
 .prh-card{border-left:4px solid #C9A84C;background:#F9F7F2;border-radius:8px;padding:12px 15px;margin-top:8px}
+.prh-rep{margin-top:10px;background:#E8F0FA;border-left:4px solid #3B6FB6;border-radius:6px;padding:9px 12px;font-size:13.5px;line-height:1.5;color:#1F3F6B;white-space:pre-wrap}
+.prh-rep-h{font-size:11px;letter-spacing:.5px;font-weight:700;color:#3B6FB6;margin-bottom:3px}
 .prh-card.sent{border-left-color:#C9C3AE}
 .prh-t{font-weight:700;font-size:14.5px}
 .prh-d{color:#555;font-size:13px;line-height:1.5;margin-top:3px;white-space:pre-wrap}
@@ -4454,18 +4456,21 @@ function prhSetWho(a){ PRH_WHO = a; try { localStorage.setItem('prhAuteur', a); 
 var PRH_MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 var PRH_JOURS = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 function prhJour(j){ var d = new Date(j + 'T12:00:00Z'), n = d.getUTCDate(); return PRH_JOURS[d.getUTCDay()] + ' ' + n + (n === 1 ? 'er' : '') + ' ' + PRH_MOIS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+function prhFdt(iso){ try { return new Date(iso).toLocaleString('fr-FR', { timeZone:'Europe/Paris', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }).replace(',', ' à'); } catch(e){ return ''; } }
+function prhLu(p){ return p.lu_le ? '<span class="prh-pill">Envoyé · lu le ' + prhEsc(prhFdt(p.lu_le)) + '</span>' : '<span class="prh-pill" style="background:#FFF3CD;color:#856404">Envoyé · pas encore lu</span>'; }
+function prhComm(p){ return p.commentaire ? '<div class="prh-rep"><div class="prh-rep-h">Réponse de Fabienne · ' + prhEsc(prhFdt(p.commente_le)) + '</div>' + prhEsc(p.commentaire) + '</div>' : ''; }
 function prhCard(p, ed){
   var h = '<div class="prh-card' + (p.envoye ? ' sent' : '') + '"><div class="prh-t">' + prhEsc(p.titre) + '</div>';
   if (p.detail) h += '<div class="prh-d">' + prhEsc(p.detail) + '</div>';
   h += '<div class="prh-m"><span><b>' + prhEsc(p.auteur) + '</b> · ' + prhEsc(p.jour.split('-').reverse().join('/')) + ' ' + prhEsc(p.heure) + '</span>';
-  h += ed ? '<span class="prh-act"><button onclick="prhEditId(' + p.id + ')">Modifier</button><button class="del" onclick="prhDel(' + p.id + ')">Supprimer</button></span>' : '<span class="prh-pill">Envoyé</span>';
-  return h + '</div></div>';
+  h += ed ? '<span class="prh-act"><button onclick="prhEditId(' + p.id + ')">Modifier</button><button class="del" onclick="prhDel(' + p.id + ')">Supprimer</button></span>' : prhLu(p);
+  return h + '</div>' + prhComm(p) + '</div>';
 }
 function prhRender(){
   var att = PRH_POINTS.filter(function(p){ return !p.envoye; }).sort(function(a,b){ return (a.jour + a.heure) < (b.jour + b.heure) ? -1 : 1; });
   prh$('prh-list1').innerHTML = att.length ? att.map(function(p){ return prhCard(p, true); }).join('') : '<div class="prh-empty">Rien à envoyer pour le moment.</div>';
   var q = prh$('prh-q').value.trim().toLowerCase();
-  var sent = PRH_POINTS.filter(function(p){ return p.envoye && (!q || (p.titre + ' ' + p.detail + ' ' + p.auteur).toLowerCase().indexOf(q) !== -1); })
+  var sent = PRH_POINTS.filter(function(p){ return p.envoye && (!q || (p.titre + ' ' + p.detail + ' ' + p.auteur + ' ' + (p.commentaire || '')).toLowerCase().indexOf(q) !== -1); })
     .sort(function(a,b){ return (a.jour + a.heure) < (b.jour + b.heure) ? 1 : -1; });
   var html = '', cur = '';
   sent.forEach(function(p){ if (p.jour !== cur) { cur = p.jour; html += '<div class="prh-day">' + prhEsc(prhJour(cur)) + '</div>'; } html += prhCard(p, false); });
