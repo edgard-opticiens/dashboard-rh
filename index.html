@@ -4428,14 +4428,15 @@ function prhBuild(){
   var m = document.createElement('div'); m.id = 'prh-modal';
   m.innerHTML =
     '<div class="prh-box"><button class="prh-x" onclick="prhClose()" aria-label="Fermer">×</button>' +
-    '<h2>Infos à remonter</h2><div class="prh-sub">Envoi automatique à Fabienne chaque soir à 18 h (jours ouvrés)</div>' +
+    '<h2>Infos à remonter</h2><div class="prh-sub">Envoi automatique à Fabienne chaque soir à 17 h (jours ouvrés)</div>' +
     '<div class="prh-tabs"><button class="prh-chip on" id="prh-tab1" onclick="prhTab(0)">À envoyer ce soir</button><button class="prh-chip" id="prh-tab2" onclick="prhTab(1)">Historique</button></div>' +
     '<div id="prh-p1"><div class="prh-form"><label>Qui saisit ?</label><div class="prh-who" id="prh-who"></div>' +
     '<label for="prh-titre">Titre</label><input id="prh-titre" maxlength="120" placeholder="Ex. : Arrêt prolongé, magasin B">' +
     '<label for="prh-detail">Détail (2 lignes suffisent)</label><textarea id="prh-detail" maxlength="1000" placeholder="Ce que Fabienne doit savoir"></textarea>' +
+    '<label>Captures d’écran (3 maximum)</label><div id="prh-drop" onclick="document.getElementById(\'prh-file\').click()" style="border:2px dashed #D9D4C3;border-radius:8px;padding:11px;text-align:center;font-size:13px;color:#888;background:#fff;margin-bottom:10px;cursor:pointer">📎 Cliquez pour ajouter une capture, ou collez-la avec Ctrl+V<input type="file" id="prh-file" accept="image/png,image/jpeg,image/webp" multiple style="display:none" onchange="prhFiles(this.files);this.value=\'\'"></div><div id="prh-thumbs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px"></div>' +
     '<div class="prh-err" id="prh-err"></div><button class="prh-btn" id="prh-save" onclick="prhSave()">Ajouter</button>' +
     '<div style="text-align:center"><button class="prh-link" id="prh-cancel" style="display:none" onclick="prhReset()">Annuler la modification</button></div></div>' +
-    '<div class="prh-info">Ces infos partiront ce soir à 18 h. Vous pouvez les modifier ou les supprimer jusque-là.</div><div id="prh-list1"></div></div>' +
+    '<div class="prh-info">Ces infos partiront ce soir à 17 h. Vous pouvez les modifier ou les supprimer jusque-là.</div><div id="prh-list1"></div></div>' +
     '<div id="prh-p2" style="display:none"><input class="prh-q" id="prh-q" placeholder="Rechercher un mot, un magasin, un prénom…" oninput="prhRender()"><div id="prh-list2"></div></div></div>';
   m.addEventListener('click', function(e){ if (e.target === m) prhClose(); });
   document.body.appendChild(m);
@@ -4532,12 +4533,82 @@ function prhCardLoad(){
 }
 function prhReset(){
   PRH_EDIT = 0; prh$('prh-titre').value = ''; prh$('prh-detail').value = ''; prh$('prh-err').textContent = '';
+  PRH_PEND = []; PRH_EXIST = []; prhThumbs();
   prh$('prh-save').textContent = 'Ajouter'; prh$('prh-cancel').style.display = 'none';
 }
+var PRH_PEND = [], PRH_EXIST = [];
+function prhLire(file){
+  return new Promise(function(ok, ko){
+    var fr = new FileReader();
+    fr.onload = function(){
+      var im = new Image();
+      im.onload = function(){
+        var w = im.width, h = im.height, max = 1280;
+        if (w > max) { h = Math.round(h * max / w); w = max; }
+        var q = 0.82, data = '';
+        for (var k = 0; k < 6; k++) {
+          var c = document.createElement('canvas'); c.width = w; c.height = h;
+          var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+          data = c.toDataURL('image/jpeg', q).split(',')[1];
+          if (data.length <= 380000) break;
+          q -= 0.1; if (k > 2) { w = Math.round(w * 0.8); h = Math.round(h * 0.8); }
+        }
+        if (data.length > 395000) ko(new Error('trop'));
+        else ok({ nom: (file.name || 'capture').replace(/\.[^.]+$/, '').slice(0, 60) || 'capture', mime: 'image/jpeg', data: data });
+      };
+      im.onerror = function(){ ko(new Error('image')); };
+      im.src = fr.result;
+    };
+    fr.onerror = function(){ ko(new Error('lecture')); };
+    fr.readAsDataURL(file);
+  });
+}
+function prhFiles(files){
+  var list = Array.prototype.filter.call(files, function(f){ return /^image\//.test(f.type); });
+  var chain = Promise.resolve();
+  list.forEach(function(f){
+    chain = chain.then(function(){
+      if (PRH_EXIST.length + PRH_PEND.length >= 3) { prh$('prh-err').textContent = '3 captures maximum par info.'; return; }
+      return prhLire(f).then(function(m){ PRH_PEND.push(m); prhThumbs(); }).catch(function(){ prh$('prh-err').textContent = 'Image illisible ou trop lourde.'; });
+    });
+  });
+}
+function prhThumbs(){
+  var box = prh$('prh-thumbs'); if (!box) return;
+  var st = 'position:relative;width:96px;height:72px;border-radius:6px;overflow:hidden;border:1px solid #E4E0D3;background:#fff';
+  var bt = 'position:absolute;top:2px;right:2px;width:20px;height:20px;border:0;border-radius:50%;background:rgba(26,26,26,.75);color:#fff;font-size:13px;line-height:20px;cursor:pointer;padding:0';
+  var h = PRH_EXIST.map(function(m, i){ return '<span style="' + st + '"><img src="data:' + m.mime + ';base64,' + m.data + '" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in" onclick="prhZoom(this.src)"><button style="' + bt + '" onclick="prhRetirerExist(' + i + ')" title="Supprimer">×</button></span>'; }).join('');
+  h += PRH_PEND.map(function(m, i){ return '<span style="' + st + '"><img src="data:' + m.mime + ';base64,' + m.data + '" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in" onclick="prhZoom(this.src)"><button style="' + bt + '" onclick="PRH_PEND.splice(' + i + ',1);prhThumbs()" title="Retirer">×</button></span>'; }).join('');
+  box.innerHTML = h;
+}
+function prhRetirerExist(i){
+  var m = PRH_EXIST[i]; if (!m || !PRH_EDIT) return;
+  prhCall({ action:'img_supprimer', point_id:PRH_EDIT, img_id:m.id }, PRH_IMG_API).then(function(j){
+    if (j && j.ok) { PRH_EXIST = PRH_EXIST.filter(function(e){ return e.id !== m.id; }); delete PRH_PICS[PRH_EDIT]; prhThumbs(); prhLoad(); }
+    else prh$('prh-err').textContent = 'Suppression impossible.';
+  });
+}
+function prhEnvoyerImages(pid){
+  var chain = Promise.resolve(true);
+  PRH_PEND.forEach(function(m){
+    chain = chain.then(function(okSoFar){
+      return prhCall({ action:'img_ajouter', point_id:pid, nom:m.nom, mime:m.mime, data:m.data }, PRH_IMG_API).then(function(j){ return okSoFar && !!(j && j.ok); });
+    });
+  });
+  return chain;
+}
+document.addEventListener('paste', function(e){
+  if (!PRH_BUILT || !prh$('prh-modal').classList.contains('open') || prh$('prh-p1').style.display === 'none') return;
+  var items = (e.clipboardData && e.clipboardData.items) || [], files = [];
+  for (var i = 0; i < items.length; i++) { if (items[i].kind === 'file' && /^image\//.test(items[i].type)) { var f = items[i].getAsFile(); if (f) files.push(f); } }
+  if (files.length) { e.preventDefault(); prhFiles(files); }
+});
 function prhEditId(id){
   var p = PRH_POINTS.filter(function(x){ return x.id === id; })[0]; if (!p) return;
   PRH_EDIT = id; prhSetWho(p.auteur); prh$('prh-titre').value = p.titre; prh$('prh-detail').value = p.detail;
   prh$('prh-save').textContent = 'Enregistrer la modification'; prh$('prh-cancel').style.display = '';
+  PRH_PEND = []; PRH_EXIST = []; prhThumbs();
+  if (p.nb_images) prhCall({ action:'img_lister', point_id:id }, PRH_IMG_API).then(function(j){ if (j && j.ok && PRH_EDIT === id) { PRH_EXIST = j.images || []; prhThumbs(); } });
   prh$('prh-modal').scrollTop = 0;
 }
 function prhDel(id){
@@ -4552,7 +4623,15 @@ function prhSave(){
   var b = { action: PRH_EDIT ? 'modifier' : 'ajouter', auteur: PRH_WHO, titre: t, detail: d };
   if (PRH_EDIT) b.id = PRH_EDIT;
   prhCall(b).then(function(j){
-    if (j && j.ok) { prhReset(); return prhLoad(); }
+    if (j && j.ok) {
+      var pid = PRH_EDIT || j.id;
+      if (!PRH_PEND.length) { prhReset(); return prhLoad(); }
+      prh$('prh-save').textContent = 'Envoi des captures…';
+      return prhEnvoyerImages(pid).then(function(allOk){
+        PRH_PICS = {}; prhReset(); if (!allOk) prh$('prh-err').textContent = 'Info enregistrée, mais une capture n’a pas pu être envoyée (3 max, 400 Ko).';
+        return prhLoad();
+      });
+    }
     prh$('prh-err').textContent = 'Enregistrement impossible, réessayez.';
   }).catch(function(){ prh$('prh-err').textContent = 'Connexion impossible, réessayez.'; })
     .then(function(){ prh$('prh-save').disabled = false; });
