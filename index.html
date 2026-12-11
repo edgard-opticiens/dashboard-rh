@@ -4417,11 +4417,11 @@ var PRH_AUTEURS = ['Audrey', 'Aurélie', 'Jonathan'];
 var PRH_POINTS = [], PRH_EDIT = 0, PRH_WHO = '', PRH_BUILT = false;
 function prhEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function prh$(id){ return document.getElementById(id); }
-function prhCall(body){
+function prhCall(body, url){
   var a = authGet();
   if (!a) return Promise.resolve({ ok:false, error:'session' });
   body.token = a.token;
-  return fetch(PRH_API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(function(r){ return r.json(); });
+  return fetch(url || PRH_API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(function(r){ return r.json(); });
 }
 function prhBuild(){
   if (PRH_BUILT) return; PRH_BUILT = true;
@@ -4473,7 +4473,26 @@ function prhCard(p, ed){
   if (p.detail) h += '<div class="prh-d">' + prhEsc(p.detail) + '</div>';
   h += '<div class="prh-m"><span><b>' + prhEsc(p.auteur) + '</b> · ' + prhEsc(p.jour.split('-').reverse().join('/')) + ' ' + prhEsc(p.heure) + '</span>';
   h += ed ? '<span class="prh-act"><button onclick="prhEditId(' + p.id + ')">Modifier</button><button class="del" onclick="prhDel(' + p.id + ')">Supprimer</button></span>' : prhLu(p);
-  return h + '</div>' + prhComm(p) + '</div>';
+  return h + '</div>' + prhPicsBlock(p) + prhComm(p) + '</div>';
+}
+var PRH_PICS = {};
+var PRH_IMG_API = 'https://edgard-opticiens.app.n8n.cloud/webhook/points-rh-img';
+function prhPicsHtml(id){
+  return (PRH_PICS[id] || []).map(function(m){ return '<span style="display:inline-block;width:96px;height:72px;margin:0 6px 6px 0;border-radius:6px;overflow:hidden;border:1px solid #E4E0D3;vertical-align:top"><img src="data:' + m.mime + ';base64,' + m.data + '" style="width:100%;height:100%;object-fit:cover;cursor:zoom-in" onclick="prhZoom(this.src)"></span>'; }).join('');
+}
+function prhPicsBlock(p){
+  if (!p.nb_images) return '';
+  return '<div id="prh-pics-' + p.id + '" style="margin-top:8px">' + (PRH_PICS[p.id] ? prhPicsHtml(p.id) : '<button onclick="prhPics(' + p.id + ')" style="background:none;border:0;color:#9A7F2F;font:600 12px Inter,Arial;cursor:pointer;padding:0">📎 ' + p.nb_images + ' capture' + (p.nb_images > 1 ? 's' : '') + ' — voir</button>') + '</div>';
+}
+function prhPics(id){
+  return prhCall({ action:'img_lister', point_id:id }, PRH_IMG_API).then(function(j){
+    if (j && j.ok) { PRH_PICS[id] = j.images || []; var el = document.getElementById('prh-pics-' + id); if (el) el.innerHTML = prhPicsHtml(id); }
+  });
+}
+function prhZoom(src){
+  var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:99999;cursor:zoom-out';
+  d.innerHTML = '<img src="' + src + '" style="max-width:94vw;max-height:92vh;border-radius:6px;background:#fff">';
+  d.onclick = function(){ document.body.removeChild(d); }; document.body.appendChild(d);
 }
 function prhRender(){
   var att = PRH_POINTS.filter(function(p){ return !p.envoye; }).sort(function(a,b){ return (a.jour + a.heure) < (b.jour + b.heure) ? -1 : 1; });
