@@ -2503,6 +2503,14 @@ function initiales(prenom, nom){
 function veRow(icon, texte, today){
   return '<div class="ve-row' + (today ? ' today' : '') + '"><div class="ic">' + icon + '</div><div class="tx">' + texte + '</div></div>';
 }
+function annivIcon(p){
+  if (!p.photoUrl) return '🎂';
+  return '<div style="position:relative;width:44px;height:44px;">' +
+    '<img src="' + esc(p.photoUrl) + '" alt="" loading="lazy" style="display:block;width:44px;height:44px;border-radius:50%;object-fit:cover;" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';">' +
+    '<div style="display:none;width:44px;height:44px;align-items:center;justify-content:center;font-size:1.2rem;">🎂</div>' +
+    '<div style="position:absolute;right:-7px;bottom:-7px;width:17px;height:17px;border-radius:50%;background:#fff;border:1.5px solid var(--g);display:flex;align-items:center;justify-content:center;font-size:.65rem;line-height:1;">🎂</div>' +
+  '</div>';
+}
 function veAvatar(o){
   var img;
   if (o.photoUrl) img = '<img class="ph" src="' + esc(o.photoUrl) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';"><div class="ini" style="display:none">' + esc(initiales(o.prenom, o.nom)) + '</div>';
@@ -2530,9 +2538,9 @@ function renderAnniversaires(){
   if (titre) titre.textContent = aj.length ? 'Joyeux anniversaire !' : 'Anniversaires à venir';
   var box = document.getElementById('anniv-body');
   if (!total){ box.innerHTML = '<div class="ve-empty">Aucun anniversaire dans les 7 prochains jours.</div>'; return; }
-  var rows = aj.map(function(p){ return veRow('🎂', esc(formatAnniv(p)), true); }).join('') +
+  var rows = aj.map(function(p){ return veRow(annivIcon(p), esc(formatAnniv(p)), true); }).join('') +
     bt.slice().sort(function(a, b){ return a.joursRestants - b.joursRestants; })
-      .map(function(p){ return veRow('🎂', esc(formatAnniv(p)), false); }).join('');
+      .map(function(p){ return veRow(annivIcon(p), esc(formatAnniv(p)), false); }).join('');
   box.innerHTML = '<div class="ve-rows">' + rows + '</div>';
 }
 
