@@ -2051,8 +2051,7 @@ function hsCorrectionRenderLignes(){
       '<span style="font-size:12px;color:#666"><input type="number" step="0.01" min="0" max="100" value="' + esc(l.h) + '" id="hs-correction-h-' + i + '" style="width:60px;font-family:inherit;font-size:12.5px;padding:3px 5px;border:1px solid #ddd;border-radius:5px"> h — ' + esc(l.motif || '') + '</span>' +
       '<span style="font-size:11px;font-weight:600;color:' + (ferieOn ? 'var(--orange)' : 'var(--green)') + '">' + esc(tauxTxt) + '</span>' +
       '<span style="flex:1"></span>' +
-      '<button type="button" onclick="corrigerSemaineHS(' + i + ')" style="font-size:11px;padding:4px 9px;border-radius:12px;border:1px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer;font-family:inherit">Enregistrer la semaine</button>' +
-      '<button type="button" onclick="corrigerHeuresHS(' + i + ')" title="Fonctionne même après signature de la Direction" style="font-size:11px;padding:4px 9px;border-radius:12px;border:1px solid var(--orange);background:#fff;color:var(--orange);cursor:pointer;font-family:inherit">Corriger les heures</button>' +
+      '<button type="button" onclick="enregistrerLigneHS(' + i + ')" title="Enregistre la semaine et/ou le nombre d\'heures modifiés ci-dessus" style="font-size:11px;padding:4px 9px;border-radius:12px;border:1px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer;font-family:inherit">Enregistrer la ligne</button>' +
       '<button type="button" onclick="corrigerFerieHS(' + i + ',' + (!ferieOn) + ')" title="Fonctionne même après signature de la Direction" style="font-size:11px;padding:4px 9px;border-radius:12px;border:1px solid var(--orange);background:#fff;color:var(--orange);cursor:pointer;font-family:inherit">' + (ferieOn ? 'Repasser en heures sup' : 'Marquer férié') + '</button>' +
       '<button type="button" onclick="supprimerLigneHS(' + i + ')" style="font-size:11px;padding:4px 9px;border-radius:12px;border:1px solid var(--red);background:#fff;color:var(--red);cursor:pointer;font-family:inherit">Supprimer</button>' +
       '</div>';
@@ -2070,20 +2069,53 @@ function corrigerFerieHS(index, ferie){
     })
     .catch(function(){ if (msg) msg.textContent = 'Erreur — réessayez.'; });
 }
-function corrigerSemaineHS(index){
+function enregistrerLigneHS(index){
+  // Bouton unique par ligne (fusionne les anciens boutons "Enregistrer la semaine" et
+  // "Corriger les heures", qui portaient a confusion : Jonathan modifiait les heures puis
+  // cliquait par erreur sur le bouton semaine, qui ne sauvegardait jamais les heures.
+  // Ajoute le 2026-12-21. N'envoie que ce qui a reellement change ; si les deux ont change,
+  // envoie les deux corrections a la suite.
   var ctx = HS_CORRECTION_CTX;
-  var inp = document.getElementById('hs-correction-s-' + index);
+  var inpS = document.getElementById('hs-correction-s-' + index);
+  var inpH = document.getElementById('hs-correction-h-' + index);
   var msg = document.getElementById('hs-correction-msg');
-  if (!ctx || !inp) return;
-  var semaine = parseInt(inp.value, 10);
-  if (!semaine || semaine < 1 || semaine > 53){ if (msg) msg.textContent = 'Numéro de semaine invalide.'; return; }
+  if (!ctx || !inpS || !inpH) return;
+  var ligneActuelle = (HS_CORRECTION_LIGNES || [])[index] || {};
+  var semaine = parseInt(inpS.value, 10);
+  var semaineValide = !!semaine && semaine >= 1 && semaine <= 53;
+  var semaineChangee = semaineValide && String(semaine) !== String(parseInt(ligneActuelle.s, 10));
+  var heures = String(inpH.value || '').replace(',', '.').trim();
+  var heuresNum = Number(heures);
+  var heuresValide = heures !== '' && isFinite(heuresNum) && heuresNum >= 0 && heuresNum <= 100;
+  var heuresChangees = heuresValide && heuresNum !== parseFloat(ligneActuelle.h);
+  if (!semaineChangee && !heuresChangees){ if (msg) msg.textContent = 'Aucune modification à enregistrer sur cette ligne.'; return; }
+  if (!semaineValide){ if (msg) msg.textContent = 'Numéro de semaine invalide.'; return; }
+  if (!heuresValide){ if (msg) msg.textContent = 'Nombre d\'heures invalide.'; return; }
+  var recap = [];
+  if (semaineChangee) recap.push('semaine ' + semaine);
+  if (heuresChangees) recap.push(heures + ' h');
+  if (!confirm('Enregistrer ' + recap.join(' et ') + ' pour cette ligne ?' + (heuresChangees ? ' La répartition 25 % / 50 % / normal et le montant seront recalculés.' : ''))) return;
   if (msg) msg.textContent = '';
-  hsCorrigerApi({ action: 'corriger_semaine', societe: ctx.societe, nom: ctx.nom, prenom: ctx.prenom, periode: ctx.periode, index: index, semaine: semaine })
-    .then(function(res){
-      if (!res || !res.ok){ if (msg) msg.textContent = (res && res.error) || 'Erreur — réessayez.'; return; }
-      hsCorrectionCharger();
-    })
-    .catch(function(){ if (msg) msg.textContent = 'Erreur — réessayez.'; });
+  var erreurs = [];
+  var chain = Promise.resolve();
+  if (semaineChangee){
+    chain = chain.then(function(){
+      return hsCorrigerApi({ action: 'corriger_semaine', societe: ctx.societe, nom: ctx.nom, prenom: ctx.prenom, periode: ctx.periode, index: index, semaine: semaine })
+        .then(function(res){ if (!res || !res.ok) erreurs.push((res && res.error) || 'Erreur semaine.'); })
+        .catch(function(){ erreurs.push('Erreur semaine — réessayez.'); });
+    });
+  }
+  if (heuresChangees){
+    chain = chain.then(function(){
+      return hsCorrigerApi({ action: 'corriger_heures', societe: ctx.societe, nom: ctx.nom, prenom: ctx.prenom, periode: ctx.periode, index: index, heures: heures })
+        .then(function(res){ if (!res || !res.ok) erreurs.push((res && res.error) || 'Erreur heures.'); })
+        .catch(function(){ erreurs.push('Erreur heures — réessayez.'); });
+    });
+  }
+  chain.then(function(){
+    if (msg) msg.textContent = erreurs.join(' ');
+    hsCorrectionCharger();
+  });
 }
 function supprimerLigneHS(index){
   var ctx = HS_CORRECTION_CTX;
@@ -2092,23 +2124,6 @@ function supprimerLigneHS(index){
   if (!confirm('Supprimer cette ligne ?')) return;
   if (msg) msg.textContent = '';
   hsCorrigerApi({ action: 'supprimer_ligne', societe: ctx.societe, nom: ctx.nom, prenom: ctx.prenom, periode: ctx.periode, index: index })
-    .then(function(res){
-      if (!res || !res.ok){ if (msg) msg.textContent = (res && res.error) || 'Erreur — réessayez.'; return; }
-      hsCorrectionCharger();
-    })
-    .catch(function(){ if (msg) msg.textContent = 'Erreur — réessayez.'; });
-}
-function corrigerHeuresHS(index){
-  var ctx = HS_CORRECTION_CTX;
-  var inp = document.getElementById('hs-correction-h-' + index);
-  var msg = document.getElementById('hs-correction-msg');
-  if (!ctx || !inp) return;
-  var heures = String(inp.value || '').replace(',', '.').trim();
-  var heuresNum = Number(heures);
-  if (!heures || !isFinite(heuresNum) || heuresNum < 0 || heuresNum > 100){ if (msg) msg.textContent = 'Nombre d\'heures invalide.'; return; }
-  if (!confirm('Corriger cette ligne à ' + heures + ' h ? La répartition 25 % / 50 % / normal et le montant seront recalculés.')) return;
-  if (msg) msg.textContent = '';
-  hsCorrigerApi({ action: 'corriger_heures', societe: ctx.societe, nom: ctx.nom, prenom: ctx.prenom, periode: ctx.periode, index: index, heures: heures })
     .then(function(res){
       if (!res || !res.ok){ if (msg) msg.textContent = (res && res.error) || 'Erreur — réessayez.'; return; }
       hsCorrectionCharger();
