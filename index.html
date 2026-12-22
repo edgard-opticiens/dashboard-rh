@@ -409,6 +409,66 @@ table.dgrid{border-collapse:separate;border-spacing:0;font-size:11px;width:100%}
 @media(max-width:760px){.st-kpis{grid-template-columns:1fr}.bs-kpis{grid-template-columns:1fr 1fr}.st-grid{grid-template-columns:1fr}.st-hbar{grid-template-columns:minmax(80px,45%) 1fr auto}}
 #sec-stats .panel-toolbar{flex-wrap:wrap;gap:6px 0;justify-content:flex-end}
 
+/* ===== Rétroplanning migration Silae ===== */
+#rps-modal{display:none;position:fixed;inset:0;background:rgba(28,23,16,.5);z-index:300;align-items:flex-start;justify-content:center;padding:24px 14px;overflow-y:auto}
+#rps-modal.open{display:flex}
+.rps-box{background:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.25);width:100%;max-width:1240px;padding:26px 28px 24px;position:relative;font-size:13px;color:var(--dk)}
+.rps-x{position:absolute;top:14px;right:16px;border:0;background:none;font-size:26px;line-height:1;color:var(--md);cursor:pointer;width:40px;height:40px;border-radius:8px}
+.rps-x:hover{background:var(--lt);color:var(--dk)}
+.rps-box h2{font-family:'Fraunces',serif;font-size:24px;font-weight:600;margin:0 40px 14px 0}
+.rps-top{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:flex-end;padding-bottom:16px;border-bottom:1px solid var(--bd);margin-bottom:16px}
+.rps-top label{display:block;font-size:12px;color:var(--md);margin-bottom:4px}
+.rps-top input[type=date]{font:600 14px 'Inter',sans-serif;padding:7px 10px;border:1.5px solid var(--bd);border-radius:7px;background:#FFF9E8;color:var(--dk)}
+.rps-k b{display:block;font-family:'Fraunces',serif;font-size:22px;line-height:1.2}
+.rps-k span{font-size:12px;color:var(--md)}
+.rps-k.bad b{color:var(--red)}
+.rps-bar{height:7px;background:#EFE8D8;border-radius:4px;overflow:hidden;min-width:70px}
+.rps-bar i{display:block;height:100%;background:var(--green)}
+.rps-tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.rps-tab{font:600 13px 'Inter',sans-serif;padding:8px 16px;border:1px solid var(--bd);border-radius:20px;background:#fff;color:var(--dk);cursor:pointer}
+.rps-tab.on{background:var(--dk);color:#fff;border-color:var(--dk)}
+.rps-tools select,.rps-tools input{font:13px 'Inter',sans-serif;padding:8px 11px;border:1.5px solid var(--bd);border-radius:7px;background:#fff;color:var(--dk)}
+.rps-tools .sp{flex:1}
+.rps-msg{min-height:18px;font-size:12.5px;color:var(--red);font-weight:600;margin-bottom:6px}
+.rps-wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:10px}
+.rps-box table{width:100%;border-collapse:collapse;background:#fff}
+.rps-box th{background:var(--dk);color:#fff;font-size:12px;font-weight:600;text-align:left;padding:9px 11px;white-space:nowrap}
+.rps-box td{padding:9px 11px;border-top:1px solid var(--bd);vertical-align:top;line-height:1.4}
+.rps-box tr.et td{background:var(--lt);font-weight:700;font-size:13.5px}
+.rps-box tr.et span{font-weight:500;color:var(--md);font-size:12px;margin-left:8px}
+.rps-box tr.done .tk{color:var(--md)}
+.rps-tk{min-width:250px}.rps-dt{white-space:nowrap}.rps-nt{min-width:210px;color:#5E5747;white-space:pre-line}
+.rps-al{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px;margin-top:3px}
+.rps-al.r{background:#FADBD8;color:#943126}.rps-al.s{background:#FDEBD8;color:#8a480c}
+.rps-st{font:600 12.5px 'Inter',sans-serif;padding:6px 8px;border:1px solid transparent;border-radius:7px;cursor:pointer;color:#4b4538;background:#ECE8DF}
+.rps-st.c{background:#DCEAF5;color:#1c5983}.rps-st.b{background:#FADBD8;color:#943126}.rps-st.f{background:#D5F5E3;color:#1a6b3c}
+.rps-ed{border:1px solid var(--bd);background:#fff;border-radius:7px;font:600 12px 'Inter',sans-serif;padding:6px 10px;cursor:pointer;color:var(--dk)}
+.rps-ed:hover{background:var(--lt)}
+.rps-ed.ok{background:var(--dk);color:#fff;border-color:var(--dk);margin-right:6px}
+.rps-ed.del{color:var(--red);border-color:var(--red);margin-left:auto}
+.rps-new{border:1px solid var(--bd);border-radius:10px;background:var(--lt);padding:16px;margin-bottom:14px}
+.rps-new h3{font-size:14px;margin-bottom:10px}
+.rps-pl{display:block;font-size:12px;color:var(--md);margin-bottom:4px}
+.rps-new>input,.rps-pi input,.rps-pi select{font:13px 'Inter',sans-serif;padding:8px 10px;border:1.5px solid var(--bd);border-radius:7px;background:#fff;color:var(--dk);min-width:0}
+.rps-new>input{width:100%}.rps-pi{display:flex;gap:5px;margin-bottom:6px}.rps-pi input{flex:1}
+.rps-ed:disabled{opacity:.35;cursor:default}
+.rps-pers{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
+.rps-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px;padding:4px 0}
+.rps-form .lg{grid-column:1/-1}
+.rps-form label{display:block;font-size:12px;color:var(--md);margin-bottom:4px}
+.rps-form p{font-size:12px;color:var(--md);margin-top:4px}
+.rps-form input,.rps-form select,.rps-form textarea{width:100%;font:13px 'Inter',sans-serif;padding:8px 10px;border:1.5px solid var(--bd);border-radius:7px;background:#fff;color:var(--dk)}
+.rps-form textarea{min-height:64px;resize:vertical}
+.rps-form .bt{display:flex;gap:6px;flex-wrap:wrap}
+.rps-soc th{white-space:normal;text-align:center;vertical-align:bottom;font-size:11.5px;padding:8px 6px}
+.rps-soc th:first-child,.rps-soc td:first-child{text-align:left;position:sticky;left:0;z-index:1}
+.rps-soc td:first-child{background:#fff;font-weight:700}
+.rps-soc td{text-align:center;padding:7px 6px;vertical-align:middle}
+.rps-soc td small{display:block;font-weight:500;color:var(--md);font-size:11.5px}
+.rps-soc input{width:19px;height:19px;accent-color:#1e7a45;cursor:pointer}
+.rps-soc .av{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.rps-box :focus-visible,.rps-x:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+@media(max-width:640px){.rps-form,.rps-pers{grid-template-columns:minmax(0,1fr)}.rps-box{padding:20px 14px}.rps-tools .sp{display:none}.rps-tools input{flex:1;min-width:140px}}
 #prh-modal{display:none;position:fixed;inset:0;background:rgba(28,23,16,.5);z-index:300;align-items:flex-start;justify-content:center;padding:28px 14px;overflow-y:auto}
 #prh-modal.open{display:flex}
 .prh-box{background:#fff;border-radius:14px;border-top:5px solid #C9A84C;width:100%;max-width:640px;padding:22px 24px 26px;position:relative;box-shadow:0 10px 40px rgba(0,0,0,.25)}
@@ -2663,6 +2723,10 @@ function buildPanels(){
       '<div class="panel-face" style="cursor:pointer" onclick="prhOpen()"><div><div class="n" id="prh-count">…</div><div class="l">Infos à remonter à Fabienne</div></div></div>' +
       '<div class="panel-preview" id="prh-preview" style="cursor:pointer" onclick="prhOpen()"></div>' +
     '</div>';
+  P.retro = '<div class="panel" id="sec-retro" style="--pc:#1F3864">' +
+      '<div class="panel-face" style="cursor:pointer" onclick="rpsOpen()"><div><div class="n" id="rps-count">…</div><div class="l">Rétroplanning migration Silae</div></div></div>' +
+      '<div class="panel-preview" id="rps-preview" style="cursor:pointer" onclick="rpsOpen()"></div>' +
+    '</div>';
   P.var = '<div class="panel" id="sec-var" style="--pc:#2980B9">' +
       '<div class="panel-face" onclick="togglePanel(\'sec-var\')"><div><div class="n" id="var-count">…</div><div class="l">Magasins variables paie à jour</div></div><div class="chev">▾</div></div>' +
       '<div class="panel-preview" id="var-preview" onclick="togglePanel(\'sec-var\')"></div>' +
@@ -2803,7 +2867,7 @@ function buildPanels(){
     return '<section class="dash-sec"><div class="sec-head"><div><div class="eb">' + num + '</div><h2>' + title + '</h2></div><p>' + desc + '</p></div><div class="ve-stack">' + html + '</div></section>';
   }
   document.getElementById('panels').innerHTML =
-    sec('Partie 1', 'RH', 'Congés et absences, variables de paie, heures supplémentaires et acomptes, notes de frais, plannings des apprentis, liens courts, samedis tournants, infos à remonter à la responsable.', P.cp + P.var + P.hsac + P.ndf + P.plannings + P.liens + P.samedis + P.pointsrh) +
+    sec('Partie 1', 'RH', 'Congés et absences, variables de paie, heures supplémentaires et acomptes, notes de frais, plannings des apprentis, liens courts, samedis tournants, infos à remonter à la responsable, rétroplanning de la migration Silae.', P.cp + P.var + P.hsac + P.ndf + P.plannings + P.liens + P.samedis + P.pointsrh + P.retro) +
     sec('Partie 2', 'Informations diverses', 'Soldes de congés, planning d\'Edgard Développement, planning consolidé des directeurs, indicateurs RH généraux, suivi du personnel et statistiques d\'utilisation du portail RH.', P.soldes + P.edev + P.dirs + P.indic + P.suivi + P.stats) +
     secLibre('Partie 3', 'Vie d\'équipe', 'Anniversaires à venir, arrivées récentes et trombinoscope par magasin.', P.anniv + P.nouveaux + P.trombino);
   renderTrombino();
@@ -3916,6 +3980,7 @@ function loadAll(){
   document.getElementById('lastUpdate').textContent = 'Chargement...';
   buildPanels();
   try { prhCardLoad(); } catch(e){}
+  try { rpsCarte(); rpsLoad(); } catch(e){}
 
   var periodes = periodesDisponibles();
   var sel = document.getElementById('var-periode-select');
@@ -4679,6 +4744,282 @@ function prhSave(){
     .then(function(){ prh$('prh-save').disabled = false; });
 }
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && PRH_BUILT && prh$('prh-modal').classList.contains('open')) prhClose(); });
+</script>
+<script>
+/* ===== Rétroplanning migration Cegid vers Silae (pop-up) — même session RH que le dashboard.
+   Les tâches et les statuts sont dans n8n (table retroplanning_silae), rien n'est écrit dans cette page. ===== */
+var RPS_API = 'https://edgard-opticiens.app.n8n.cloud/webhook/retroplanning-silae';
+var RPS_DEF = null, RPS_ETAT = {}, RPS_TAB = 0, RPS_EDIT = 0, RPS_BUILT = false, RPS_ATT = 0, RPS_SALE = false, RPS_BR = null;
+var RPS_CH = ['rps-ee', 'rps-et', 'rps-ed', 'rps-eq', 'rps-en'];
+var RPS_STATUTS = ['À faire', 'En cours', 'Bloqué', 'Fait'];
+var RPS_CL = { 'À faire':'', 'En cours':'c', 'Bloqué':'b', 'Fait':'f' };
+function rps$(id){ return document.getElementById(id); }
+function rpsVal(cle, def){ return Object.prototype.hasOwnProperty.call(RPS_ETAT, cle) ? RPS_ETAT[cle] : def; }
+function rpsD(iso){ return new Date(iso + 'T12:00:00Z'); }
+function rpsIso(d){ return d.toISOString().slice(0, 10); }
+function rpsPlus(iso, n){ var d = rpsD(iso); d.setUTCDate(d.getUTCDate() + n); return rpsIso(d); }
+function rpsAuj(){ return new Date().toLocaleDateString('sv-SE', { timeZone:'Europe/Paris' }); }
+function rpsFr(iso){ return rpsD(iso).toLocaleDateString('fr-FR', { timeZone:'UTC', weekday:'short', day:'2-digit', month:'2-digit', year:'numeric' }); }
+var RPS_FER = {};
+function rpsFeries(y){
+  if (RPS_FER[y]) return RPS_FER[y];
+  var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),j=(h+l-7*m+114)%31+1;
+  var p = y + '-0' + mo + '-' + (j < 10 ? '0' : '') + j, o = {};
+  ['01-01','05-01','05-08','07-14','08-15','11-01','11-11','12-25'].forEach(function(x){ o[y + '-' + x] = 1; });
+  [1, 39, 50].forEach(function(n){ o[rpsPlus(p, n)] = 1; });
+  return (RPS_FER[y] = o);
+}
+/* Jours ouvrés du lundi au vendredi, hors jours fériés */
+function rpsOuvres(iso, n){
+  var pas = n < 0 ? -1 : 1, reste = Math.abs(n);
+  while (reste > 0) { iso = rpsPlus(iso, pas); var w = rpsD(iso).getUTCDay(); if (w !== 0 && w !== 6 && !rpsFeries(+iso.slice(0, 4))[iso]) reste--; }
+  return iso;
+}
+/* Étapes, points et sociétés : listes modifiables ; chaque élément garde un identifiant fixe, même renommé */
+function rpsListe(k){
+  if (Object.prototype.hasOwnProperty.call(RPS_ETAT, k)) { try { return JSON.parse(RPS_ETAT[k]); } catch(e){} }
+  return RPS_DEF[k].map(function(x, i){ return k === 'societes' ? { id:x[0], nom:x[0], ens:x[1] } : { id:String(k === 'etapes' ? i + 1 : i), nom:x }; });
+}
+function rpsTitre(){ return rpsVal('titre', 'Migration Cegid vers Silae'); }
+function rpsToutes(){
+  var J = rpsVal('jourJ', RPS_DEF.jourJ), dsn = rpsVal('dsn', RPS_DEF.dsn), auj = rpsAuj(), lim = rpsPlus(auj, 7);
+  var base = RPS_DEF.taches.map(function(t, i){ return { n:i + 1, d:t }; });
+  Object.keys(RPS_ETAT).forEach(function(k){
+    var m = /^T(\d+)\|new$/.exec(k); if (!m) return;
+    try { var o = JSON.parse(RPS_ETAT[k]); base.push({ n:+m[1], d:[o.et, o.tache, o.date, o.qui, 'À faire', o.note || ''], aj:true }); } catch(e){}
+  });
+  var ids = rpsListe('etapes').map(function(e){ return e.id; });
+  return base.map(function(b){
+    var n = b.n, t = b.d, q = t[2], c = 'T' + n + '|', d, fixe = rpsVal(c + 'date', '');
+    if (fixe) d = fixe; else if (typeof q === 'number') d = rpsOuvres(J, q); else if (q === 'dsn') d = dsn; else if (q === 'dsn+5') d = rpsOuvres(dsn, 5); else d = q;
+    var s = rpsVal(c + 'statut', t[4]);
+    var et = String(rpsVal(c + 'etape', t[0])); if (ids.indexOf(et) === -1) et = ids[0];
+    return { n:n, et:et, tache:rpsVal(c + 'tache', t[1]), date:d, qui:rpsVal(c + 'qui', t[3]), statut:s, note:rpsVal(c + 'note', t[5]), aj:!!b.aj,
+      calc:typeof q === 'number' || /^dsn/.test(q), fixe:!!fixe, sup:rpsVal(c + 'suppr', '0') === '1', al: s === 'Fait' ? '' : d < auj ? 'r' : d <= lim ? 's' : '' };
+  });
+}
+function rpsTaches(){ return rpsToutes().filter(function(t){ return !t.sup; }); }
+function rpsCoche(code, k){ return rpsVal('S' + code + '|' + k, '0') === '1'; }
+function rpsPct(a, b){ return b ? Math.round(a / b * 100) : 0; }
+function rpsBuild(){
+  if (RPS_BUILT) return; RPS_BUILT = true;
+  var m = document.createElement('div'); m.id = 'rps-modal';
+  m.innerHTML = '<div class="rps-box" role="dialog" aria-modal="true" aria-labelledby="rps-h"><button class="rps-x" onclick="rpsClose()" aria-label="Fermer">×</button><h2 id="rps-h">Migration Cegid vers Silae</h2>' +
+    '<div class="rps-top" id="rps-top"></div>' +
+    '<div class="rps-tools"><button class="rps-tab on" id="rps-t0" onclick="rpsTab(0)">Rétroplanning</button><button class="rps-tab" id="rps-t1" onclick="rpsTab(1)">Suivi par société</button><button class="rps-tab" id="rps-t2" onclick="rpsTab(2)">Personnaliser</button><span class="sp"></span>' +
+    '<select id="rps-qui" aria-label="Filtrer par personne" onchange="rpsCorps()"></select>' +
+    '<select id="rps-fs" aria-label="Filtrer par état" onchange="rpsCorps()"><option value="">Toutes les tâches</option><option value="ouvertes">Pas encore faites</option><option value="r">En retard</option><option value="s">Dans les 7 jours</option><option value="b">Bloquées</option><option value="sup">Supprimées</option></select>' +
+    '<select id="rps-ens" aria-label="Filtrer par enseigne" onchange="rpsCorps()" style="display:none"><option value="">Toutes les enseignes</option><option>Edgard</option><option>GdO</option><option>Siège</option></select>' +
+    '<input id="rps-q" aria-label="Rechercher" placeholder="Rechercher…" oninput="rpsCorps()"><button class="rps-ed ok" id="rps-add" style="margin:0;padding:9px 14px" onclick="rpsModifier(-1)">+ Ajouter une tâche</button></div>' +
+    '<div class="rps-msg" id="rps-msg" role="status"></div><div id="rps-corps"></div></div>';
+  m.addEventListener('mousedown', function(e){ if (e.target === m) rpsClose(); });
+  document.body.appendChild(m);
+}
+function rpsOpen(){ rpsBuild(); RPS_EDIT = 0; rps$('rps-modal').classList.add('open'); if (RPS_DEF) rpsRender(); else rps$('rps-corps').innerHTML = '<div class="empty">Chargement…</div>'; rpsLoad(); }
+function rpsClose(){
+  if ((RPS_EDIT || RPS_SALE) && !confirm('Fermer sans enregistrer la modification en cours ?')) return;
+  RPS_EDIT = 0; RPS_SALE = false; RPS_BR = null; rps$('rps-modal').classList.remove('open'); rpsCarte();
+}
+function rpsTab(t){
+  if ((RPS_EDIT || RPS_SALE) && !confirm('Abandonner la saisie en cours ?')) return;
+  RPS_TAB = t; RPS_EDIT = 0; RPS_SALE = false; RPS_BR = null; rpsMsg('');
+  [0, 1, 2].forEach(function(i){ rps$('rps-t' + i).classList.toggle('on', i === t); });
+  ['rps-qui', 'rps-fs', 'rps-add'].forEach(function(i){ rps$(i).style.display = t ? 'none' : ''; });
+  rps$('rps-ens').style.display = t === 1 ? '' : 'none'; rps$('rps-q').style.display = t === 2 ? 'none' : '';
+  rpsCorps(); if (t === 2) rpsLoad();
+}
+function rpsLoad(){
+  return prhCall({ action:'lister' }, RPS_API).then(function(j){
+    if (j && j.ok) { if (RPS_ATT || RPS_EDIT || RPS_SALE) return; RPS_BR = null; RPS_DEF = j.def; RPS_ETAT = j.etat || {}; rpsMsg(''); rpsCarte(); if (RPS_BUILT) rpsRender(); }
+    else rpsEchec(j && (j.error === 'session' || j.error === 'acces') ? 'Session expirée : rechargez la page et reconnectez-vous.' : 'Lecture impossible, réessayez.');
+  }).catch(function(){ rpsEchec('Connexion impossible, réessayez.'); });
+}
+function rpsEchec(t){
+  var c = rps$('rps-count'); if (c && !RPS_DEF) c.textContent = '–';
+  if (RPS_BUILT) { rpsMsg(t); if (!RPS_DEF) rps$('rps-corps').innerHTML = ''; }
+}
+function rpsMsg(t){ if (RPS_BUILT) rps$('rps-msg').textContent = t; }
+/* Enregistre une valeur ; en cas d'échec, l'ancienne valeur revient à l'écran */
+function rpsEcrire(cle, valeur){
+  var avait = Object.prototype.hasOwnProperty.call(RPS_ETAT, cle), av = RPS_ETAT[cle];
+  RPS_ETAT[cle] = valeur; RPS_ATT++; rpsMsg('');
+  return prhCall({ action:'ecrire', cle:cle, valeur:valeur }, RPS_API).then(function(j){ if (!j || !j.ok) throw new Error((j && j.error) || ''); return true; })
+    .catch(function(e){
+      if (RPS_ETAT[cle] === valeur) { if (avait) RPS_ETAT[cle] = av; else delete RPS_ETAT[cle]; }
+      rpsRender(); rpsMsg(e.message === 'session' ? 'Non enregistré : session expirée, rechargez la page.' : 'Non enregistré : connexion impossible, réessayez.'); return false;
+    }).then(function(r){ RPS_ATT--; return r; });
+}
+function rpsRender(){
+  if (!RPS_DEF) return;
+  var T = rpsTaches(), sel = rps$('rps-qui'), v = sel.value, noms = [];
+  T.forEach(function(t){ if (noms.indexOf(t.qui) === -1) noms.push(t.qui); });
+  sel.innerHTML = '<option value="">Tout le monde</option>' + noms.sort().map(function(q){ return '<option' + (q === v ? ' selected' : '') + '>' + prhEsc(q) + '</option>'; }).join('');
+  rpsHaut(T); rpsCorps();
+}
+function rpsHaut(T){
+  rps$('rps-h').textContent = rpsTitre();
+  var J = rpsVal('jourJ', RPS_DEF.jourJ), f = T.filter(function(t){ return t.statut === 'Fait'; }).length, r = T.filter(function(t){ return t.al === 'r'; }).length, s = T.filter(function(t){ return t.al === 's'; }).length;
+  var nj = Math.round((rpsD(J) - rpsD(rpsAuj())) / 86400000), p = rpsPct(f, T.length);
+  rps$('rps-top').innerHTML =
+    '<div><label for="rps-j">Virement des salaires de janvier</label><input type="date" id="rps-j" value="' + J + '" onchange="rpsDate(\'jourJ\',this)"></div>' +
+    '<div><label for="rps-d">Date limite DSN de janvier</label><input type="date" id="rps-d" value="' + rpsVal('dsn', RPS_DEF.dsn) + '" onchange="rpsDate(\'dsn\',this)"></div>' +
+    '<div class="rps-k"><b>' + p + ' %</b><span>' + f + ' tâches faites sur ' + T.length + '</span><div class="rps-bar" style="margin-top:4px"><i style="width:' + p + '%"></i></div></div>' +
+    '<div class="rps-k' + (r ? ' bad' : '') + '"><b>' + r + '</b><span>en retard</span></div><div class="rps-k"><b>' + s + '</b><span>dans les 7 jours</span></div>' +
+    '<div class="rps-k"><b>' + (nj > 0 ? nj : nj === 0 ? 'Jour J' : 'Passé') + '</b><span>' + (nj > 1 ? 'jours avant le virement' : nj === 1 ? 'jour avant le virement' : 'virement de janvier') + '</span></div>';
+}
+function rpsDate(cle, el){
+  var v = el.value, av = rpsVal(cle, RPS_DEF[cle]);
+  if (v === av) return;
+  if (!/^20(2[6-9]|3\d)-/.test(v)) { if (!v) el.value = av; return; }
+  if (!confirm((cle === 'jourJ' ? 'Déplacer le virement' : 'Déplacer la date limite de la DSN') + ' au ' + rpsFr(v) + ' ? Les échéances liées seront recalculées pour tout le monde.')) { el.value = av; return; }
+  rpsEcrire(cle, v); rpsRender();
+}
+function rpsCorps(){
+  if (!RPS_DEF) return;
+  var y = rps$('rps-corps').querySelector('.rps-wrap'), x = y ? y.scrollLeft : 0;
+  var F = rps$('rps-form'), g = F && +F.getAttribute('data-n') === RPS_EDIT ? RPS_CH.map(function(i){ return rps$(i).value; }) : null;
+  rps$('rps-corps').innerHTML = RPS_TAB === 2 ? rpsPerso() : RPS_TAB ? rpsSoc() : rpsPlan();
+  if (g && rps$('rps-form')) RPS_CH.forEach(function(i, k){ rps$(i).value = g[k]; });
+  y = rps$('rps-corps').querySelector('.rps-wrap'); if (y) y.scrollLeft = x;
+}
+function rpsNorm(s){ return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function rpsPlan(){
+  var sup = rps$('rps-fs').value === 'sup', T = sup ? rpsToutes().filter(function(t){ return t.sup; }) : rpsTaches(), q = rpsNorm(rps$('rps-q').value.trim()), qui = rps$('rps-qui').value, fs = rps$('rps-fs').value, h = '';
+  rpsListe('etapes').forEach(function(e, i){
+    var nom = e.nom, tous = T.filter(function(t){ return t.et === e.id; });
+    var L = tous.filter(function(t){
+      if (t.n === RPS_EDIT) return true;
+      if (qui && t.qui !== qui) return false;
+      if (fs === 'ouvertes' && t.statut === 'Fait' || fs === 'b' && t.statut !== 'Bloqué' || (fs === 'r' || fs === 's') && t.al !== fs) return false;
+      return !q || rpsNorm(t.tache + ' ' + t.note + ' ' + t.qui).indexOf(q) !== -1;
+    }).sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : a.n - b.n; });
+    if (!L.length) return;
+    h += '<tr class="et"><td colspan="6">' + (i + 1) + '. ' + prhEsc(nom) + (sup ? '' : '<span>' + tous.filter(function(t){ return t.statut === 'Fait'; }).length + ' / ' + tous.length + ' faites</span>') + '</td></tr>' + L.map(rpsLigne).join('');
+  });
+  return (RPS_EDIT === -1 ? '<div class="rps-new">' + rpsForm(null) + '</div>' : '') + (h ? '<div class="rps-wrap"><table><thead><tr><th>Tâche</th><th>Échéance</th><th>Qui</th><th>Statut</th><th>Commentaire</th><th></th></tr></thead><tbody>' + h + '</tbody></table></div>' : '<div class="empty">' + (sup ? 'Aucune tâche supprimée.' : 'Aucune tâche ne correspond à ces filtres.') + '</div>');
+}
+function rpsForm(t){
+  var h = !t ? '' : t.calc ? (t.fixe ? 'Date fixée à la main. Videz-la pour revenir au calcul automatique.' : 'Date calculée. Si vous la changez, elle ne suivra plus la date de virement ou de DSN.') : '';
+  return '<div id="rps-form" class="rps-form" data-n="' + (t ? t.n : -1) + '"><div class="lg"><label for="rps-et">Tâche</label><input type="text" id="rps-et" maxlength="200" value="' + prhEsc(t ? t.tache : '') + '"></div>' +
+    '<div><label for="rps-ee">Étape</label><select id="rps-ee">' + rpsListe('etapes').map(function(e, i){ return '<option value="' + prhEsc(e.id) + '"' + (t && t.et === e.id ? ' selected' : '') + '>' + (i + 1) + '. ' + prhEsc(e.nom) + '</option>'; }).join('') + '</select></div>' +
+    '<div><label for="rps-ed">Échéance</label><input type="date" id="rps-ed" value="' + (t ? t.date : '') + '"></div>' +
+    '<div><label for="rps-eq">Qui</label><input type="text" id="rps-eq" maxlength="40" value="' + prhEsc(t ? t.qui : '') + '"></div>' +
+    '<div class="lg"><label for="rps-en">Commentaire</label><textarea id="rps-en" maxlength="600">' + prhEsc(t ? t.note : '') + '</textarea>' + (h ? '<p>' + h + '</p>' : '') + '</div>' +
+    '<div class="lg bt"><button class="rps-ed ok" id="rps-ok" onclick="rpsSauver()">' + (t ? 'Enregistrer' : 'Ajouter') + '</button><button class="rps-ed" onclick="RPS_EDIT=0;rpsMsg(\'\');rpsCorps()">Annuler</button>' +
+    (t ? '<button class="rps-ed del" onclick="rpsSuppr(' + t.n + ')">Supprimer la tâche</button>' : '') + '</div></div>';
+}
+function rpsLigne(t){
+  if (t.n === RPS_EDIT) return '<tr><td colspan="6">' + rpsForm(t) + '</td></tr>';
+  return '<tr class="' + (t.statut === 'Fait' ? 'done' : '') + '"><td class="rps-tk tk">' + prhEsc(t.tache) + '</td>' +
+    '<td class="rps-dt">' + rpsFr(t.date) + (t.al && !t.sup ? '<br><span class="rps-al ' + t.al + '">' + (t.al === 'r' ? 'En retard' : 'Sous 7 jours') + '</span>' : '') + '</td>' +
+    '<td>' + prhEsc(t.qui) + '</td>' +
+    '<td>' + (t.sup ? prhEsc(t.statut) : '<select class="rps-st ' + RPS_CL[t.statut] + '" aria-label="Statut" onchange="rpsStatut(' + t.n + ',this.value)">' + RPS_STATUTS.map(function(s){ return '<option' + (s === t.statut ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>') + '</td>' +
+    '<td class="rps-nt">' + prhEsc(t.note) + '</td>' +
+    '<td class="rps-dt">' + (t.sup ? '<button class="rps-ed" onclick="rpsRetablir(' + t.n + ')">Rétablir</button>' : '<button class="rps-ed" onclick="rpsModifier(' + t.n + ')">Modifier</button>') + '</td></tr>';
+}
+function rpsStatut(n, v){ rpsEcrire('T' + n + '|statut', v); rpsRender(); }
+function rpsModifier(n){
+  if (RPS_EDIT && !confirm('Abandonner la saisie en cours ?')) return;
+  RPS_EDIT = 0; rpsCorps(); RPS_EDIT = n; rpsMsg(''); rpsCorps(); rps$('rps-et').focus();
+}
+function rpsSuppr(n){
+  if (!confirm('Supprimer cette tâche pour tout le monde ? Vous pourrez la rétablir avec le filtre « Supprimées ».')) return;
+  RPS_EDIT = 0; rpsEcrire('T' + n + '|suppr', '1'); rpsRender();
+}
+function rpsRetablir(n){ rpsEcrire('T' + n + '|suppr', '0'); rpsRender(); }
+function rpsSauver(){
+  var n = RPS_EDIT, t = rpsTaches().filter(function(x){ return x.n === n; })[0];
+  var v = { et:rps$('rps-ee').value, tache:rps$('rps-et').value.trim(), date:rps$('rps-ed').value, qui:rps$('rps-eq').value.trim(), note:rps$('rps-en').value.trim() };
+  if (!v.tache) { rpsMsg('Indiquez la tâche.'); return; }
+  if (!v.qui) { rpsMsg('Indiquez qui s’occupe de la tâche.'); return; }
+  if (v.date ? !/^20(2[6-9]|3\d)-/.test(v.date) : !(t && t.calc)) { rpsMsg('Indiquez une échéance valide.'); return; }
+  var c = 'T' + (t ? n : Date.now()) + '|', L = [];
+  if (!t) L.push(['new', JSON.stringify(v)]);
+  else {
+    if (v.tache !== t.tache) L.push(['tache', v.tache]);
+    if (v.et !== t.et) L.push(['etape', v.et]);
+    if (v.date !== t.date) L.push(['date', v.date]);
+    if (v.qui !== t.qui) L.push(['qui', v.qui]);
+    if (v.note !== t.note) L.push(['note', v.note]);
+  }
+  rps$('rps-ok').disabled = true;
+  /* Le formulaire reste ouvert tant que l'enregistrement n'est pas confirmé */
+  Promise.all(L.map(function(x){ return rpsEcrire(c + x[0], x[1]); })).then(function(r){
+    if (r.every(Boolean)) { if (RPS_EDIT === n) RPS_EDIT = 0; rpsRender(); }
+    else if (rps$('rps-ok')) rps$('rps-ok').disabled = false;
+  });
+}
+function rpsSoc(){
+  var P = rpsListe('points'), q = rpsNorm(rps$('rps-q').value.trim()), ens = rps$('rps-ens').value;
+  var L = rpsListe('societes').filter(function(s){ return (!ens || s.ens === ens) && (!q || rpsNorm(s.nom).indexOf(q) !== -1); });
+  if (!L.length) return '<div class="empty">Aucune société ne correspond à ces filtres.</div>';
+  return '<div class="rps-wrap"><table class="rps-soc"><thead><tr><th>Société</th><th>Avancement</th>' + P.map(function(p){ return '<th>' + prhEsc(p.nom) + '<br>' + L.filter(function(s){ return rpsCoche(s.id, p.id); }).length + ' / ' + L.length + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    L.map(function(s){
+      var n = P.filter(function(p){ return rpsCoche(s.id, p.id); }).length, pc = rpsPct(n, P.length);
+      return '<tr><td>' + prhEsc(s.nom) + '<small>' + prhEsc(s.ens) + '</small></td><td><div class="av"><div class="rps-bar"><i style="width:' + pc + '%"></i></div>' + pc + ' %</div></td>' +
+        P.map(function(p){ return '<td><input type="checkbox" data-c="' + prhEsc(s.id + '|' + p.id) + '" aria-label="' + prhEsc(s.nom + ' : ' + p.nom) + '"' + (rpsCoche(s.id, p.id) ? ' checked' : '') + ' onchange="rpsCase(this)"></td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+}
+function rpsCase(el){
+  var c = el.getAttribute('data-c'); rpsEcrire('S' + c, el.checked ? '1' : '0'); rpsCorps();
+  var e = rps$('rps-corps').querySelector('[data-c="' + c + '"]'); if (e) e.focus();
+}
+/* ---- Onglet Personnaliser ---- */
+var RPS_LST = { etapes:['Étapes du rétroplanning', 'Ajouter une étape', 20], points:['Points à cocher par société', 'Ajouter un point', 20], societes:['Sociétés suivies', 'Ajouter une société', 60] };
+function rpsPerso(){
+  if (!RPS_BR) RPS_BR = { titre:rpsTitre(), etapes:rpsListe('etapes'), points:rpsListe('points'), societes:rpsListe('societes') };
+  var B = RPS_BR;
+  return '<div class="rps-new"><label for="rps-pt" class="rps-pl">Titre</label><input type="text" id="rps-pt" maxlength="80" value="' + prhEsc(B.titre) + '" oninput="RPS_BR.titre=this.value;RPS_SALE=true"></div>' +
+    '<div class="rps-pers">' + Object.keys(RPS_LST).map(function(k){
+      var C = RPS_LST[k];
+      return '<div class="rps-new"><h3>' + C[0] + '</h3>' + B[k].map(function(x, i){
+        var a = k + '\',' + i;
+        return '<div class="rps-pi"><input type="text" maxlength="60" aria-label="Nom" id="rps-p-' + k + i + '" value="' + prhEsc(x.nom) + '" oninput="RPS_BR.' + k + '[' + i + '].nom=this.value;RPS_SALE=true">' +
+          (k === 'societes' ? '<select aria-label="Enseigne" onchange="RPS_BR.societes[' + i + '].ens=this.value;RPS_SALE=true">' + ['Edgard', 'GdO', 'Siège'].map(function(e){ return '<option' + (e === x.ens ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select>' : '') +
+          '<button class="rps-ed" aria-label="Monter" title="Monter" onclick="rpsBouge(\'' + a + ',-1)"' + (i ? '' : ' disabled') + '>↑</button><button class="rps-ed" aria-label="Descendre" title="Descendre" onclick="rpsBouge(\'' + a + ',1)"' + (i < B[k].length - 1 ? '' : ' disabled') + '>↓</button>' +
+          '<button class="rps-ed del" style="margin:0" aria-label="Supprimer" title="Supprimer" onclick="rpsOte(\'' + a + ')">×</button></div>';
+      }).join('') + '<button class="rps-ed" style="margin-top:6px" onclick="rpsPlusUn(\'' + k + '\')">+ ' + C[1] + '</button></div>';
+    }).join('') + '</div><div class="rps-form"><div class="lg bt"><button class="rps-ed ok" id="rps-pok" onclick="rpsPersoOk()">Enregistrer</button><button class="rps-ed" onclick="RPS_BR=null;RPS_SALE=false;rpsMsg(\'\');rpsCorps()">Annuler les changements</button></div></div>';
+}
+function rpsBouge(k, i, s){ var L = RPS_BR[k], x = L.splice(i, 1)[0]; L.splice(i + s, 0, x); RPS_SALE = true; rpsCorps(); }
+function rpsPlusUn(k){
+  if (RPS_BR[k].length >= RPS_LST[k][2]) { rpsMsg(RPS_LST[k][2] + ' éléments maximum dans cette liste.'); return; }
+  var o = { id:String(Date.now()), nom:'' }; if (k === 'societes') o.ens = 'Edgard';
+  RPS_BR[k].push(o); RPS_SALE = true; rpsCorps(); rps$('rps-p-' + k + (RPS_BR[k].length - 1)).focus();
+}
+function rpsOte(k, i){
+  var x = RPS_BR[k][i];
+  if (RPS_BR[k].length === 1) { rpsMsg('Gardez au moins un élément dans chaque liste.'); return; }
+  if (k === 'etapes') {
+    var n = rpsTaches().filter(function(t){ return t.et === x.id; }).length;
+    if (n) { rpsMsg('L’étape « ' + x.nom + ' » contient encore ' + n + ' tâche' + (n > 1 ? 's' : '') + '. Déplacez-les ou supprimez-les d’abord dans le rétroplanning.'); return; }
+  } else if (x.nom && !confirm('Supprimer « ' + x.nom + ' » et ses cases cochées du suivi ? Cela prendra effet à l’enregistrement.')) return;
+  RPS_BR[k].splice(i, 1); RPS_SALE = true; rpsMsg(''); rpsCorps();
+}
+function rpsPersoOk(){
+  var B = RPS_BR, L = [], vide = false;
+  B.titre = B.titre.trim(); if (!B.titre) vide = true;
+  Object.keys(RPS_LST).forEach(function(k){
+    B[k].forEach(function(x){ x.nom = x.nom.trim(); if (!x.nom) vide = true; });
+    var v = JSON.stringify(B[k]); if (v !== JSON.stringify(rpsListe(k))) L.push([k, v]);
+  });
+  if (vide) { rpsMsg('Un nom est vide : complétez-le ou supprimez la ligne.'); return; }
+  if (B.titre !== rpsTitre()) L.push(['titre', B.titre]);
+  rps$('rps-pok').disabled = true; RPS_SALE = true;
+  Promise.all(L.map(function(x){ return rpsEcrire(x[0], x[1]); })).then(function(r){
+    if (r.every(Boolean)) { RPS_SALE = false; RPS_BR = null; rpsRender(); rpsCarte(); rpsMsg(''); var b = rps$('rps-pok'); if (b) { b.textContent = 'Enregistré'; setTimeout(function(){ b.textContent = 'Enregistrer'; }, 1800); } }
+    else if (rps$('rps-pok')) rps$('rps-pok').disabled = false;
+  });
+}
+function rpsCarte(){
+  var c = rps$('rps-count'), pv = rps$('rps-preview'); if (!c || !pv || !RPS_DEF) return;
+  var T = rpsTaches(), f = T.filter(function(t){ return t.statut === 'Fait'; }).length, r = T.filter(function(t){ return t.al === 'r'; }).length;
+  c.textContent = rpsPct(f, T.length) + ' %'; c.classList.toggle('ok', f === T.length);
+  var pr = T.filter(function(t){ return t.statut !== 'Fait'; }).sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : a.n - b.n; }).slice(0, 2);
+  pv.innerHTML = (r ? '<div class="pv-item" style="color:#C0392B;font-weight:700">' + r + ' tâche' + (r > 1 ? 's' : '') + ' en retard</div>' : '') +
+    (pr.map(function(t){ return '<div class="pv-item">' + t.date.slice(8) + '/' + t.date.slice(5, 7) + ' — ' + prhEsc(t.tache) + '</div>'; }).join('') || '<div class="pv-item">Toutes les tâches sont faites</div>');
+}
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && RPS_BUILT && rps$('rps-modal').classList.contains('open')) rpsClose(); });
 </script>
 </body>
 </html>
