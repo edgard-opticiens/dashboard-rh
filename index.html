@@ -754,6 +754,28 @@ function lotDetails(liste){
   }
   for (var i = 0; i < ids.length; i += LOT_MAX_IDS) paquet(ids.slice(i, i + LOT_MAX_IDS));
 }
+/* Petites listes (motifs, saisies Edgard Dev, liens courts, points RH, rétroplanning, anniversaires,
+   petits nouveaux) : 7 appels à chaque ouverture, regroupés en un seul (2026-12-24). « seul » est
+   l'appel d'origine : il sert quand une liste est demandée isolément (après un enregistrement, à
+   l'ouverture d'une fenêtre) et de secours si l'appel groupé échoue. */
+var LISTES_FILE = [], LISTES_TIMER = null;
+function listeRead(nom, seul){
+  return new Promise(function(ok, ko){
+    LISTES_FILE.push({ nom: nom, seul: seul, ok: ok, ko: ko });
+    if (!LISTES_TIMER) LISTES_TIMER = setTimeout(listesEnvoyer, 30);
+  });
+}
+function listesEnvoyer(){
+  var file = LISTES_FILE, noms = {};
+  LISTES_FILE = []; LISTES_TIMER = null;
+  function seule(d){ d.seul().then(d.ok, d.ko); }
+  file.forEach(function(d){ noms[d.nom] = true; });
+  noms = Object.keys(noms);
+  if (noms.length === 1) return file.forEach(seule);
+  lotPost({ listes: noms }).then(function(res){
+    file.forEach(function(d){ var x = res[d.nom]; if (x && x.ok) d.ok(x.resultat || {}); else seule(d); });
+  }, function(){ file.forEach(seule); });
+}
 /* Actions (POST) : le jeton de session est ajouté au corps de la requête.
    ms optionnel : certaines actions (ex. correction de nom CP, qui relit/écrit
    plusieurs feuilles Excel côté serveur) dépassent les 12s par défaut même
@@ -2681,12 +2703,12 @@ var TROMBINO_MAGASINS = ['ANGO','BIARRO','BORDO','CAENPO','CHATO','CHEMILLO','CH
 var N8N_ANNIVERSAIRES = 'https://edgard-opticiens.app.n8n.cloud/webhook/anniversaires-lecture';
 var N8N_NOUVEAUX = 'https://edgard-opticiens.app.n8n.cloud/webhook/nouveaux-arrivants-lecture';
 function chargerAnniversaires(){
-  return fetch(N8N_ANNIVERSAIRES, { cache: 'no-store' }).then(function(r){ return r.json(); })
+  return listeRead('anniversaires', function(){ return fetch(N8N_ANNIVERSAIRES, { cache: 'no-store' }).then(function(r){ return r.json(); }); })
     .then(function(j){ return { aujourdhui: (j && j.aujourdhui) || [], bientot: (j && j.bientot) || [] }; })
     .catch(function(){ return { aujourdhui: [], bientot: [] }; });
 }
 function chargerNouveaux(){
-  return fetch(N8N_NOUVEAUX, { cache: 'no-store' }).then(function(r){ return r.json(); })
+  return listeRead('nouveaux', function(){ return fetch(N8N_NOUVEAUX, { cache: 'no-store' }).then(function(r){ return r.json(); }); })
     .then(function(j){ return (j && j.nouveaux) || []; })
     .catch(function(){ return []; });
 }
@@ -3142,7 +3164,7 @@ function absApi(body){
   return authFetch(N8N_ABS_MOTIFS, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(function(r){ return r.json(); });
 }
 function absMotifsLoad(){
-  return absApi({ action: 'list' }).then(function(res){
+  return listeRead('motifs', function(){ return absApi({ action: 'list' }); }).then(function(res){
     var m = {}; ((res && res.data) || []).forEach(function(r){ if (r.id && r.motif) m[r.id] = r.motif; });
     STATE.motifs = m;
   }).catch(function(){ /* on garde les corrections deja chargees */ });
@@ -3224,7 +3246,7 @@ function edevApi(body){
     .then(function(r){ return r.json(); });
 }
 function edevLoadManual(){
-  return edevApi({ action: 'list' }).then(function(res){
+  return listeRead('edev_saisies', function(){ return edevApi({ action: 'list' }); }).then(function(res){
     STATE.edevManuel = ((res && res.data) || []).map(function(r){
       var debut = edevIsoDay(r.date_debut);
       return { id: r.id, nom: r.nom, prenom: r.prenom, type: r.type, periode: r.periode || '', comment: r.commentaire || '',
@@ -4105,8 +4127,10 @@ function loadAll(){
   var pStats = statsLoad();
   var pAnniv = chargerAnniversaires();
   var pNouv = chargerNouveaux();
-  var pLiens = authFetch(N8N_LIENS_LISTER, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) })
-    .then(function(r){ return r.json().catch(function(){ return { ok:false, liens: [] }; }); })
+  var pLiens = listeRead('liens', function(){
+    return authFetch(N8N_LIENS_LISTER, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) })
+      .then(function(r){ return r.json().catch(function(){ return { ok:false, liens: [] }; }); });
+  })
     .catch(function(){ return { ok:false, liens: [] }; });
   var pNdf = authRead('ndf').catch(function(){ return { data: [] }; });
   var pNdfHisto = authRead('ndf_histo').catch(function(){ return { data: [] }; });
@@ -4737,7 +4761,7 @@ function prhRefreshCard(){
   pv.innerHTML = h;
 }
 function prhCardLoad(){
-  return prhCall({ action:'lister' }).then(function(j){
+  return listeRead('points_rh', function(){ return prhCall({ action:'lister' }); }).then(function(j){
     if (j && j.ok) { PRH_POINTS = j.points || []; prhRefreshCard(); }
     else { var c = prh$('prh-count'); if (c) c.textContent = '–'; }
   }).catch(function(){ var c = prh$('prh-count'); if (c) c.textContent = '–'; });
@@ -4934,7 +4958,7 @@ function rpsTab(t){
   rpsCorps(); if (t === 2) rpsLoad();
 }
 function rpsLoad(){
-  return prhCall({ action:'lister' }, RPS_API).then(function(j){
+  return listeRead('retroplanning', function(){ return prhCall({ action:'lister' }, RPS_API); }).then(function(j){
     if (j && j.ok) { if (RPS_ATT || RPS_EDIT || RPS_SALE) return; RPS_BR = null; RPS_DEF = j.def; RPS_ETAT = j.etat || {}; dspRecu(RPS_ETAT.disposition); rpsMsg(''); rpsCarte(); if (RPS_BUILT) rpsRender(); }
     else rpsEchec(j && (j.error === 'session' || j.error === 'acces') ? 'Session expirée : rechargez la page et reconnectez-vous.' : 'Lecture impossible, réessayez.');
   }).catch(function(){ rpsEchec('Connexion impossible, réessayez.'); });
