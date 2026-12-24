@@ -632,6 +632,7 @@ table.dgrid{border-collapse:separate;border-spacing:0;font-size:11px;width:100%}
    partagé avec les autres outils migrés (même navigateur, même site). Plus aucun code dans la page. */
 var N8N_AUTH_LOGIN = 'https://edgard-opticiens.app.n8n.cloud/webhook/auth-login';
 var N8N_AUTH_READ  = 'https://edgard-opticiens.app.n8n.cloud/webhook/secure-read';
+var N8N_AUTH_READ_LOT = 'https://edgard-opticiens.app.n8n.cloud/webhook/secure-read-lot';
 var N8N_ROSTER     = 'https://edgard-opticiens.app.n8n.cloud/webhook/variables-roster';
 var AUTH_KEY = 'edgard_auth_v2';
 function authGet(){
@@ -667,7 +668,7 @@ function authPost(url, body){
 }
 function authLogin(role, magasin, code){ return authPost(N8N_AUTH_LOGIN, {role:role, magasin:magasin, code:code}); }
 /* Lecture protégée : si la session n'est plus valide, retour à l'écran de connexion */
-function authRead(source, params){
+function authReadSeul(source, params){
   var a = authGet();
   if (!a) return Promise.reject(new Error('session'));
   return authPost(N8N_AUTH_READ, {token:a.token, source:source, params:params || {}}).then(function(j){
@@ -675,6 +676,83 @@ function authRead(source, params){
     if (j && (j.error === 'session' || j.httpStatus === 401)){ authClear(); location.reload(); }
     throw new Error((j && j.error) || 'lecture');
   });
+}
+/* Lecture groupée (2026-12-24, économie d'exécutions n8n) : chaque appel n8n compte une exécution,
+   et une ouverture du dashboard en faisait une soixantaine. Les lectures demandées au même moment
+   sont maintenant regroupées : 3 appels pour tous les panneaux (répartis pour rester rapides) et un
+   seul pour le détail de toutes les demandes. Le reste du code continue d'appeler authRead() comme
+   avant. Si l'appel groupé échoue, chaque lecture repart seule par l'ancien chemin. */
+var LOT_GROUPES = [
+  ['demandes', 'samedis', 'hs', 'acompte', 'ndf', 'ndf_histo'],
+  ['soldes', 'directeurs', 'variables', 'plannings', 'stats'],
+  ['indicateurs', 'suivi_personnel']
+];
+var LOT_DETAILS = ['lien_court', 'edev_payload'];
+var LOT_MAX_IDS = 200;
+var LOT_FILE = [], LOT_TIMER = null, LOT_PANNE = false;
+function lotGroupe(source){
+  if (LOT_DETAILS.indexOf(source) !== -1) return 'details:' + source;
+  for (var i = 0; i < LOT_GROUPES.length; i++) if (LOT_GROUPES[i].indexOf(source) !== -1) return 'panneaux:' + i;
+  return null;
+}
+function authRead(source, params){
+  var groupe = lotGroupe(source);
+  if (groupe === null) return authReadSeul(source, params);
+  if (!authGet()) return Promise.reject(new Error('session'));
+  return new Promise(function(ok, ko){
+    LOT_FILE.push({ groupe: groupe, source: source, params: params || {}, ok: ok, ko: ko });
+    if (!LOT_TIMER) LOT_TIMER = setTimeout(lotEnvoyer, 30);
+  });
+}
+function lotSeul(d){ authReadSeul(d.source, d.params).then(d.ok, d.ko); }
+function lotEnvoyer(){
+  var file = LOT_FILE, parGroupe = {};
+  LOT_FILE = []; LOT_TIMER = null;
+  file.forEach(function(d){ (parGroupe[d.groupe] = parGroupe[d.groupe] || []).push(d); });
+  Object.keys(parGroupe).forEach(function(g){
+    if (g.indexOf('details:') === 0) lotDetails(parGroupe[g]); else lotPanneaux(parGroupe[g]);
+  });
+}
+function lotPost(corps){
+  var a = authGet();
+  if (!a) return Promise.reject(new Error('session'));
+  corps.token = a.token;
+  return fetchAvecTimeoutEtRetry(N8N_AUTH_READ_LOT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }, 45000)
+    .then(function(r){ return r.json().then(function(j){
+      if (j && j.ok && j.resultats) return j.resultats;
+      if ((j && j.error === 'session') || r.status === 401){ authClear(); location.reload(); }
+      throw new Error((j && j.error) || 'lecture');
+    }); });
+}
+function lotPanneaux(liste){
+  // Une même source demandée deux fois en même temps (ex. deux périodes) : la seconde part seule
+  var vues = {}, groupe = [];
+  liste.forEach(function(d){ if (vues[d.source]) lotSeul(d); else { vues[d.source] = true; groupe.push(d); } });
+  if (groupe.length === 1) return lotSeul(groupe[0]);
+  lotPost({ lectures: groupe.map(function(d){ return { source: d.source, params: d.params }; }) }).then(function(res){
+    groupe.forEach(function(d){ var x = res[d.source]; if (x && x.ok) d.ok(x.resultat || {}); else lotSeul(d); });
+  }, function(e){
+    groupe.forEach(function(d){ if (e && e.message === 'session') d.ko(e); else lotSeul(d); });
+  });
+}
+function lotDetails(liste){
+  var parId = {}, source = liste[0].source;
+  liste.forEach(function(d){ var id = String(d.params.id); (parId[id] = parId[id] || []).push(d); });
+  var ids = Object.keys(parId);
+  function paquet(lot){
+    lotPost({ details: { source: source, ids: lot } }).then(function(res){
+      lot.forEach(function(id){
+        var trouve = Object.prototype.hasOwnProperty.call(res, id);
+        parId[id].forEach(function(d){ d.ok(trouve ? { ok: true, data: res[id] } : { ok: false, error: 'introuvable' }); });
+      });
+    }, function(){
+      // En cas de panne : motif laissé vide jusqu'à la prochaine actualisation (voir loadAll). Sans
+      // cela, l'affichage redemandait les mêmes détails en boucle tant que la panne durait.
+      LOT_PANNE = true;
+      lot.forEach(function(id){ parId[id].forEach(function(d){ d.ok({ ok: false, error: 'panne' }); }); });
+    });
+  }
+  for (var i = 0; i < ids.length; i += LOT_MAX_IDS) paquet(ids.slice(i, i + LOT_MAX_IDS));
 }
 /* Actions (POST) : le jeton de session est ajouté au corps de la requête.
    ms optionnel : certaines actions (ex. correction de nom CP, qui relit/écrit
@@ -4003,6 +4081,7 @@ function renderSamedis(){
   document.getElementById('samedis-preview').innerHTML = data.length ? ('<div class="pv-item">' + data.length + ' entrée' + (data.length===1?'':'s') + ' saisie' + (data.length===1?'':'s') + ' par les directeurs</div>') : '<div class="pv-item" style="color:#bbb">Aucune donnée saisie</div>';
 }
 function loadAll(){
+  if (LOT_PANNE){ LOT_PANNE = false; Object.keys(ABS_PAY).forEach(function(k){ if (ABS_PAY[k] === null) delete ABS_PAY[k]; }); }
   document.getElementById('lastUpdate').textContent = 'Chargement...';
   buildPanels();
   try { prhCardLoad(); } catch(e){}
